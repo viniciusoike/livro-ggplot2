@@ -1,7 +1,0 @@
-# Escalas e cores {#sec-escalas-cores}
-
-::: {.callout-note}
-Capítulo em desenvolvimento.
-:::
-
-<!-- Origem: 6-scales-labels.qmd -->

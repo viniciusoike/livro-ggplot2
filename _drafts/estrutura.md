@@ -1,5 +1,7 @@
 # Proposta de estrutura
 
+Esta estrutura é provisória. Vinicius aplicou a proposta para avançar e pretende revê-la mais adiante.
+
 Os capítulos antigos foram escritos como posts independentes, e cada um reensina a base para quem chegou direto nele. Em livro, o leitor já viu essa base. A proposta dá a cada conceito um único capítulo dono: os demais capítulos usam o conceito sem explicá-lo de novo.
 
 ## O que se repete hoje

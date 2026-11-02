@@ -44,15 +44,16 @@ book:
         - fundamentos/colunas.qmd
         - fundamentos/histograma.qmd
         - fundamentos/linhas.qmd
+        - fundamentos/facets.qmd
     - part: "Comunicação"
       chapters:
+        - comunicacao/escalas.qmd
+        - comunicacao/cores.qmd
         - comunicacao/destaques.qmd
-        - comunicacao/escalas-cores.qmd
         - comunicacao/tipografia-temas.qmd
         - comunicacao/funcoes-graficos.qmd
     - part: "Indo além"
       chapters:
-        - indo-alem/facets.qmd
         - indo-alem/lollipop.qmd
         - indo-alem/areas.qmd
         - indo-alem/calor.qmd
@@ -67,6 +68,7 @@ book:
       chapters:
         - estudos-de-caso/inflacao.qmd
         - estudos-de-caso/waffle-aluguel-venda.qmd
+        - estudos-de-caso/reproducoes.qmd
   appendices:
     - apendices/manipular-para-enxergar.qmd
 

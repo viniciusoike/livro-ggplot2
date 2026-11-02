@@ -10,7 +10,7 @@ Para acompanhar o livro, instale os pacotes abaixo. O `dadosgg` traz as bases de
 
 ```{r}
 #| eval: false
-install.packages(c("ggplot2", "dplyr", "tidyr", "patchwork", "scales", "pak"))
+install.packages(c("ggplot2", "dplyr", "tidyr", "forcats", "patchwork", "scales", "pak"))
 pak::pak("viniciusoike/dadosgg")
 ```
 

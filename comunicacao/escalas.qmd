@@ -1,0 +1,7 @@
+# Escalas {#sec-escalas}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 6-scales-labels.qmd, seções sobre eixos e datas -->

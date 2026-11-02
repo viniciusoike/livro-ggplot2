@@ -1,7 +1,199 @@
 # Gráficos de colunas {#sec-colunas}
 
-::: {.callout-note}
-Capítulo em desenvolvimento.
-:::
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+library(forcats)
+```
 
-<!-- Origem: 2-grafico-coluna.qmd -->
+```{r}
+#| label: setup-dados
+#| ref.label: "dados-regioes"
+#| include: false
+```
+
+O gráfico de colunas compara valores entre categorias, e a altura de cada coluna representa um valor. Neste capítulo, usamos esse gráfico para mostrar como os empregos e os moradores de São Paulo estão distribuídos pela cidade. A resposta está na @fig-colunas-final, em que a região Centro tem sete vezes mais empregos por morador do que a região Leste II.
+
+```{r}
+#| label: fig-colunas-final
+#| echo: false
+#| fig-cap: "A região Centro tem 176 empregos para cada 100 moradores, e a região Leste II tem 25."
+#| fig-alt: "Gráfico de colunas horizontais com o número de empregos para cada 100 moradores nas sete regiões de São Paulo, em ordem decrescente: Centro, 176; Centro-Oeste, 117; Centro-Sul, 67; Leste I, 51; Norte, 34; Sul, 33; Leste II, 25. A coluna da região Centro está em vermelho, e as demais estão em cinza."
+#| fig-asp: 0.5
+regioes |>
+  mutate(
+    empregos_100 = 100 * empregos_mil / populacao_mil,
+    regiao = fct_reorder(regiao, empregos_100)
+  ) |>
+  ggplot(aes(x = empregos_100, y = regiao)) +
+  geom_col(aes(fill = regiao == "Centro"), width = 0.75) +
+  geom_text(aes(label = round(empregos_100)), hjust = -0.3, size = 3.5) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.08))) +
+  scale_fill_manual(values = c("gray60", "#C8102E"), guide = "none") +
+  labs(
+    title = "Centro tem 176 empregos para cada 100 moradores",
+    subtitle = "Regiões da cidade de São Paulo, 2017",
+    x = NULL,
+    y = NULL,
+    caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino."
+  ) +
+  theme_minimal() +
+  theme(panel.grid = element_blank(), axis.text.x = element_blank())
+```
+
+Este capítulo usa a estrutura de um gráfico, os textos de `labs()` e a diferença entre fixar e mapear uma característica, apresentados em @sec-dispersao. O que há de novo é a origem da altura das colunas, a ordem das categorias e as formas de mostrar grupos.
+
+## Os dados
+
+A base `zonas_od` tem uma linha para cada zona da Pesquisa Origem e Destino, e queremos comparar as sete regiões da cidade. Portanto, precisamos somar as zonas de cada região. A função `summarise()` faz essa soma, e o argumento `.by` define os grupos. Dividimos os totais por mil porque os eixos ficam mais fáceis de ler assim.
+
+```{r}
+#| label: dados-regioes
+regioes <- zonas_od |>
+  summarise(
+    empregos_mil = sum(empregos) / 1000,
+    populacao_mil = sum(populacao) / 1000,
+    .by = regiao
+  )
+
+regioes
+```
+
+A tabela já mostra um desencontro. A região Sul é a mais populosa, com quase 2,7 milhões de moradores, e tem cerca de 900 mil empregos. A região Centro tem menos de 500 mil moradores e cerca de 800 mil empregos.
+
+## Contar linhas ou usar um valor
+
+O `ggplot2` tem duas funções para desenhar colunas, e a escolha depende do formato dos dados. A função `geom_bar()` conta as linhas de cada categoria e usa a contagem como altura, por isso recebe apenas `x`. O gráfico abaixo parte de `zonas_od` e mostra quantas zonas cada região tem.
+
+```{r}
+#| label: colunas-geom-bar
+#| fig-alt: "Gráfico de colunas com o número de zonas por região. A região Centro-Oeste tem o maior número, cerca de 60, e a região Centro tem o menor, cerca de 30."
+ggplot(data = zonas_od, aes(x = regiao)) +
+  geom_bar()
+```
+
+A função `geom_col()` usa o valor que já está na tabela, por isso recebe `x` e `y`. É a função adequada para `regioes`, em que cada linha já traz o total de uma região. Na prática, é a mais comum das duas, porque costumamos resumir os dados antes de fazer o gráfico.
+
+```{r}
+#| label: colunas-geom-col
+#| fig-alt: "Gráfico de colunas com o número de empregos por região, em ordem alfabética. A região Centro-Oeste tem a coluna mais alta, com cerca de 1,2 milhão de empregos."
+ggplot(data = regioes, aes(x = regiao, y = empregos_mil)) +
+  geom_col()
+```
+
+A diferença entre as duas está na **estatística**, o cálculo que uma camada faz antes de desenhar. Em `geom_bar()`, a estatística padrão é a contagem. Em `geom_col()`, é a identidade, que mantém os valores como estão. Podemos pedir outra estatística, como a mediana da renda das zonas, escrevendo `geom_bar(stat = "summary", fun = "median")` com `x` e `y` no mapeamento. Ainda assim, preferimos calcular com `summarise()`, porque a tabela resultante pode ser conferida antes de virar gráfico.
+
+## Ordenar as categorias
+
+O gráfico anterior segue a ordem alfabética, que dificulta a comparação entre as regiões. Em uma variável de texto, o `ggplot2` ordena as categorias pelo alfabeto. Para mudar a ordem, transformamos a coluna em um fator, um tipo de variável que guarda as categorias em uma sequência definida.
+
+A função `fct_reorder()`, do pacote `forcats`, ordena as categorias a partir de uma variável numérica. Com `.desc = TRUE`, a sequência vai do maior valor para o menor. Fazemos essa mudança em `mutate()`, e o restante do código continua igual.
+
+```{r}
+#| label: colunas-ordenadas
+#| fig-alt: "Gráfico de colunas com o número de empregos por região, em ordem decrescente: Centro-Oeste, Sul, Leste I, Centro, Norte, Centro-Sul e Leste II."
+regioes |>
+  mutate(regiao = fct_reorder(regiao, empregos_mil, .desc = TRUE)) |>
+  ggplot(aes(x = regiao, y = empregos_mil)) +
+  geom_col()
+```
+
+Ordenar pelo valor é a melhor escolha quando as categorias não têm uma sequência própria, como acontece com as regiões. Categorias como faixas de renda ou de idade já têm uma ordem que o leitor espera, e ela deve ser mantida. Nesses casos, definimos a sequência à mão com `fct_relevel()`.
+
+## Preenchimento e contorno
+
+Em uma coluna, a cor tem duas partes. O argumento `fill` define o preenchimento, e `color` define o contorno. Como o contorno costuma ser dispensável, `fill` é o argumento que mais usamos.
+
+As regras de @sec-dispersao valem aqui. Fora de `aes()`, o valor se aplica a todas as colunas. Dentro de `aes()`, ele representa uma coluna da tabela ou uma comparação, como `regiao == "Centro"`, que destaca uma das categorias. Guardamos a tabela ordenada em `regioes_ordem`, e o gráfico muda apenas na camada de colunas.
+
+```{r}
+#| label: colunas-fill
+#| fig-alt: "Gráfico de colunas com o número de empregos por região, em ordem decrescente. A coluna da região Centro tem uma cor diferente das demais, e a legenda mostra os valores TRUE e FALSE."
+regioes_ordem <- regioes |>
+  mutate(regiao = fct_reorder(regiao, empregos_mil, .desc = TRUE))
+
+ggplot(data = regioes_ordem, aes(x = regiao, y = empregos_mil)) +
+  geom_col(aes(fill = regiao == "Centro"))
+```
+
+A legenda desse gráfico mostra `TRUE` e `FALSE`, o que não informa muito ao leitor. Em @sec-cores, vemos como escolher as cores e retirar a legenda, como fizemos na @fig-colunas-final.
+
+## Colunas horizontais
+
+Nomes longos pedem colunas horizontais, porque o texto fica legível sem precisar ser girado. Para virar o gráfico, basta trocar `x` e `y` no mapeamento. O exemplo abaixo seleciona as dez zonas com mais empregos com `slice_max()` e usa `fct_reorder()` novamente.
+
+```{r}
+#| label: colunas-horizontais
+#| fig-alt: "Gráfico de colunas horizontais com as dez zonas com mais empregos. Granja Julieta e Berrini têm cerca de 100 mil empregos cada, e República vem logo depois. Masp fecha a lista, com cerca de 45 mil."
+zonas_od |>
+  slice_max(empregos, n = 10) |>
+  mutate(zona = fct_reorder(zona, empregos)) |>
+  ggplot(aes(x = empregos / 1000, y = zona)) +
+  geom_col() +
+  labs(x = "Empregos (mil)", y = NULL)
+```
+
+Neste caso, não usamos `.desc = TRUE`. O eixo vertical começa de baixo para cima, portanto a ordem crescente deixa a maior coluna no topo, que é o lugar em que o leitor começa a ler.
+
+## Mostrar grupos
+
+Até aqui, cada categoria tinha uma única coluna. Com uma segunda variável, cada região se divide em grupos, e o argumento `position` define como as partes aparecem. Para comparar, separamos os empregos de cada região entre as zonas dentro e fora do centro expandido.
+
+```{r}
+#| label: dados-areas
+areas <- zonas_od |>
+  summarise(empregos_mil = sum(empregos) / 1000, .by = c(regiao, centro)) |>
+  mutate(
+    area = if_else(centro, "Centro expandido", "Fora do centro expandido"),
+    regiao = fct_reorder(regiao, empregos_mil, .fun = sum, .desc = TRUE)
+  )
+```
+
+Em `fct_reorder()`, o argumento `.fun = sum` ordena as regiões pelo total, já que agora cada uma pode ocupar duas linhas da tabela. Basta mapear `fill` para que o `ggplot2` empilhe os grupos, porque `position = "stack"` é o padrão. O empilhamento mostra bem o total de cada região, mas dificulta comparar a parte de cima das colunas, que não tem uma base comum.
+
+```{r}
+#| label: colunas-stack
+#| fig-alt: "Gráfico de colunas empilhadas com os empregos por região. As regiões Centro-Oeste, Centro-Sul e Leste I têm as duas partes, Centro está só dentro do centro expandido, e Sul, Norte e Leste II estão só fora dele."
+grafico <- ggplot(data = areas, aes(x = regiao, y = empregos_mil, fill = area)) +
+  labs(x = NULL, y = "Empregos (mil)", fill = NULL)
+
+grafico + geom_col()
+```
+
+Guardamos a base do gráfico no objeto `grafico`, e cada variação soma apenas a camada que muda. Com `position = "dodge"`, as colunas ficam lado a lado e passam a ter a mesma base, o que facilita a comparação entre os grupos. Usamos a função `position_dodge()` com `preserve = "single"` para que todas as colunas tenham a mesma largura, inclusive nas regiões com um único grupo.
+
+```{r}
+#| label: colunas-dodge
+#| fig-alt: "Gráfico de colunas lado a lado com os empregos por região, separados entre zonas dentro e fora do centro expandido. Todas as colunas têm a mesma largura."
+grafico + geom_col(position = position_dodge(preserve = "single"))
+```
+
+Com `position = "fill"`, todas as colunas chegam a 100%, e cada parte mostra sua participação na região. Essa versão responde a uma pergunta diferente, porque mostra a composição de cada região e esconde o tamanho dela. Por isso, a região Centro e a região Centro-Oeste parecem ter a mesma altura, embora a segunda tenha mais empregos. A função `label_percent()`, apresentada em @sec-escalas, escreve o eixo em percentual.
+
+```{r}
+#| label: colunas-fill-position
+#| fig-alt: "Gráfico de colunas empilhadas em que todas as colunas chegam a 100%. A parte dentro do centro expandido é de cerca de 70% nas regiões Centro-Oeste e Centro-Sul e de cerca de 54% na região Leste I."
+grafico +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(y = "Participação nos empregos da região")
+```
+
+## Juntando tudo
+
+O código abaixo produz a @fig-colunas-final, do início do capítulo. Ele calcula a razão entre empregos e moradores e ordena as regiões por ela. A comparação em `aes()` destaca a região Centro, e as colunas horizontais deixam os nomes legíveis. Três elementos antecipam capítulos seguintes, porque `geom_text()` aparece em @sec-destaques, as escalas em @sec-escalas e @sec-cores, e `theme()` em @sec-tipografia-temas.
+
+```{r}
+#| label: colunas-final-codigo
+#| ref.label: "fig-colunas-final"
+#| eval: false
+```
+
+## Exercícios
+
+1. Use `geom_bar()` para contar quantas zonas ficam dentro e fora do centro expandido, com a coluna `centro` em `x`.
+2. Refaça o gráfico ordenado trocando `empregos_mil` por `populacao_mil`. Quais regiões mudam mais de posição?
+3. Faça um gráfico horizontal com as dez zonas de maior população. Elas coincidem com as zonas de mais empregos?

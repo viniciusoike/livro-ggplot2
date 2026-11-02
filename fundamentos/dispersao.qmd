@@ -10,7 +10,7 @@ library(patchwork)
 
 O gráfico de dispersão mostra como duas variáveis numéricas se relacionam. Cada ponto representa uma observação, com uma variável no eixo horizontal e a outra no eixo vertical. Por convenção, a variável explicativa fica no eixo horizontal e a variável que queremos explicar, no vertical. Neste capítulo, usamos esse gráfico para investigar se as zonas de maior renda de São Paulo têm mais automóveis por família.
 
-Ao longo do capítulo, partimos de um gráfico simples e acrescentamos uma camada por vez. O resultado é o gráfico da @fig-dispersao-final, que usa apenas as ideias apresentadas nas próximas páginas e uma prévia das escalas de @sec-escalas-cores.
+Ao longo do capítulo, partimos de um gráfico simples e acrescentamos uma camada por vez. O resultado é o gráfico da @fig-dispersao-final, que usa apenas as ideias apresentadas nas próximas páginas e uma prévia das escalas de @sec-escalas.
 
 ```{r}
 #| label: fig-dispersao-final
@@ -232,7 +232,7 @@ A ordem das camadas importa, porque o `ggplot2` as desenha na sequência em que 
 
 ## Juntando tudo
 
-O código abaixo produz a @fig-dispersao-final, do início do capítulo. Três funções de escala ainda não apareceram. `scale_color_manual()` define as cores e os nomes da legenda, enquanto `scale_x_continuous()` e `scale_y_continuous()` formatam os números dos eixos. Elas aparecem com mais detalhes em @sec-escalas-cores, assim como `theme_minimal()` e `theme()` aparecem em @sec-tipografia-temas.
+O código abaixo produz a @fig-dispersao-final, do início do capítulo. Três funções de escala ainda não apareceram. `scale_color_manual()` define as cores e os nomes da legenda, enquanto `scale_x_continuous()` e `scale_y_continuous()` formatam os números dos eixos. Elas aparecem com mais detalhes em @sec-escalas e @sec-cores, assim como `theme_minimal()` e `theme()` aparecem em @sec-tipografia-temas.
 
 ```{r}
 #| label: dispersao-final-codigo

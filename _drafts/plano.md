@@ -9,6 +9,11 @@
 - O livro completo fica na EKIO Academy, e o blog aponta para capítulos específicos. Os posts continuam no ar, com um aviso.
 - Código compatível com `ggplot2` >= 4.0.0, verificado pelo `.Rprofile` e por `tests/checar-idiomas.R`.
 
+## Publicação
+
+- O `dadosgg` fica público depois de confirmarmos que a Pesquisa OD pode ser redistribuída. Até lá, os dois repositórios ficam privados.
+- O `livro-ggplot2` também ficará público. Antes disso, tire `_drafts/` do git e mova `atualizar-cache.R` para fora dessa pasta, porque os testes e o `CLAUDE.md` dependem dele.
+
 ## Uso do ekioplot
 
 - `comunicacao/tipografia-temas.qmd`: subseção sobre criar o próprio tema, com `theme_ekio()` como exemplo.
