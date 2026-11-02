@@ -1,0 +1,7 @@
+# Gráficos de colunas {#sec-colunas}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 2-grafico-coluna.qmd -->

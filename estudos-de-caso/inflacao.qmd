@@ -1,0 +1,7 @@
+# A história da inflação brasileira {#sec-caso-inflacao}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: restateinsight/posts/general-posts/2023-09-inflation/plot.R -->

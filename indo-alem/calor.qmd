@@ -1,0 +1,7 @@
+# Gráficos de calor {#sec-calor}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 11-grafico-calor.qmd -->

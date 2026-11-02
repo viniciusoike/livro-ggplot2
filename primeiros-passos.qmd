@@ -1,0 +1,17 @@
+# Primeiros passos {#sec-primeiros-passos}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 0-introduction.qmd e seções de instalação dos capítulos -->
+
+Para acompanhar o livro, instale os pacotes abaixo. O `dadosgg` traz as bases de dados dos exemplos e fica no GitHub, por isso usamos o `pak` para instalá-lo.
+
+```{r}
+#| eval: false
+install.packages(c("ggplot2", "dplyr", "tidyr", "patchwork", "scales", "pak"))
+pak::pak("viniciusoike/dadosgg")
+```
+
+O livro usa o `ggplot2` 4.0.0 ou mais recente. Para conferir a versão instalada, rode `packageVersion("ggplot2")`.

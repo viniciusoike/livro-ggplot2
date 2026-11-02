@@ -1,0 +1,7 @@
+# Prefácio {.unnumbered}
+
+Este livro ensina a fazer bons gráficos em R com o `ggplot2`. Ele foi escrito para quem já trabalha com dados, sabe rodar código em R e ainda não consegue transformar uma tabela em um gráfico claro.
+
+Os exemplos usam dados reais, principalmente brasileiros, guardados no pacote `dadosgg`. Toda manipulação de dados usa o tidyverse, e o apêndice @sec-manipular revisa as funções mais usadas.
+
+O livro começa pelos quatro gráficos que resolvem boa parte do trabalho diário e passa, em seguida, ao que torna um gráfico fácil de ler: títulos, destaques, escalas, cores e temas. Depois, apresenta gráficos menos comuns, mapas e um livro de receitas. A última parte reconstrói, passo a passo, gráficos com muitos detalhes.

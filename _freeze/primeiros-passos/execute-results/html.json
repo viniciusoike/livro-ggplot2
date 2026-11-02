@@ -1,0 +1,17 @@
+{
+  "hash": "519bc21061b8954482dcf7fee42e9f5b",
+  "result": {
+    "engine": "knitr",
+    "markdown": "# Primeiros passos {#sec-primeiros-passos}\n\n::: {.callout-note}\nCapítulo em desenvolvimento.\n:::\n\n<!-- Origem: 0-introduction.qmd e seções de instalação dos capítulos -->\n\nPara acompanhar o livro, instale os pacotes abaixo. O `dadosgg` traz as bases de dados dos exemplos e fica no GitHub, por isso usamos o `pak` para instalá-lo.\n\n\n::: {.cell layout-align=\"center\"}\n\n```{.r .cell-code}\ninstall.packages(c(\"ggplot2\", \"dplyr\", \"tidyr\", \"patchwork\", \"scales\", \"pak\"))\npak::pak(\"viniciusoike/dadosgg\")\n```\n:::\n\n\nO livro usa o `ggplot2` 4.0.0 ou mais recente. Para conferir a versão instalada, rode `packageVersion(\"ggplot2\")`.\n",
+    "supporting": [
+      "primeiros-passos_files"
+    ],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

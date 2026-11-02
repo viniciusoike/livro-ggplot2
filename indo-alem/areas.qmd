@@ -1,0 +1,7 @@
+# Gráficos de área {#sec-areas}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 10-grafico-de-area.qmd -->

@@ -1,0 +1,247 @@
+# Gráficos de dispersão {#sec-dispersao}
+
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(dadosgg)
+library(patchwork)
+```
+
+O gráfico de dispersão mostra como duas variáveis numéricas se relacionam. Cada ponto representa uma observação, com uma variável no eixo horizontal e a outra no eixo vertical. Por convenção, a variável explicativa fica no eixo horizontal e a variável que queremos explicar, no vertical. Neste capítulo, usamos esse gráfico para investigar se as zonas de maior renda de São Paulo têm mais automóveis por família.
+
+Ao longo do capítulo, partimos de um gráfico simples e acrescentamos uma camada por vez. O resultado é o gráfico da @fig-dispersao-final, que usa apenas as ideias apresentadas nas próximas páginas e uma prévia das escalas de @sec-escalas-cores.
+
+```{r}
+#| label: fig-dispersao-final
+#| echo: false
+#| fig-cap: "Zonas com renda maior têm mais automóveis por família, e a região Centro fica abaixo da tendência."
+#| fig-alt: "Gráfico de dispersão entre a renda familiar e o número de automóveis por família nas zonas da cidade de São Paulo. Os pontos sobem da esquerda para a direita, acompanhando uma linha de tendência. Quase todos os pontos da região Centro, destacados em vermelho, ficam abaixo da linha."
+ggplot(zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point(aes(color = regiao == "Centro"), size = 2, alpha = 0.7) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = "gray20") +
+  scale_x_continuous(labels = scales::label_number(big.mark = ".", decimal.mark = ",")) +
+  scale_y_continuous(labels = scales::label_number(decimal.mark = ",")) +
+  scale_color_manual(
+    values = c("gray60", "#C8102E"),
+    labels = c("Demais regiões", "Região Centro")
+  ) +
+  labs(
+    title = "Mais renda, mais carros, mas o Centro fica abaixo da tendência",
+    subtitle = "Zonas da Pesquisa Origem e Destino na cidade de São Paulo, 2017",
+    x = "Renda familiar média (R$ por mês)",
+    y = "Automóveis por família",
+    color = NULL,
+    caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino."
+  ) +
+  theme_minimal() +
+  theme(legend.position = "top", legend.justification = "left")
+```
+
+## Os dados
+
+A base `zonas_od`, do pacote `dadosgg`, reúne indicadores da Pesquisa Origem e Destino, feita pelo Metrô de São Paulo. Cada linha é uma zona da pesquisa, um recorte territorial definido pelo Metrô que não coincide necessariamente com os bairros. @sec-primeiros-passos mostra como instalar os pacotes. Com eles instalados, carregamos o `ggplot2`, o `dadosgg` e o `dplyr` e usamos `glimpse()` para ver as colunas.
+
+```{r}
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+
+glimpse(zonas_od)
+```
+
+Vamos nos concentrar em duas colunas. `renda_familiar` é a renda familiar média da zona, em reais por mês, e `automoveis_familia` é o número de automóveis por família. Quem quiser conhecer as demais colunas encontra a descrição de todas em `?zonas_od`.
+
+## A estrutura de um gráfico
+
+Um gráfico do `ggplot2` combina três elementos. Os **dados** são a tabela com as informações. O **mapeamento**, definido com `aes()`, associa colunas da tabela a características visuais do gráfico, como a posição no eixo horizontal. A **geometria**, escolhida com uma função `geom_*()`, define a forma que representa os dados.
+
+O código abaixo reúne os três elementos. A função `ggplot()` recebe a base e o mapeamento, e `geom_point()` desenha um ponto para cada zona. O sinal `+` adiciona a geometria ao gráfico, e é com ele que vamos somar as próximas camadas.
+
+```{r}
+#| label: dispersao-basico
+#| fig-alt: "Gráfico de dispersão simples entre renda familiar e automóveis por família. Os pontos sobem da esquerda para a direita."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point()
+```
+
+Mesmo sem nenhum ajuste, o gráfico responde à nossa pergunta inicial, porque os pontos sobem da esquerda para a direita. Zonas com renda maior tendem a ter mais automóveis por família. Há também alguns pontos bem abaixo dos demais, que investigamos mais adiante.
+
+## Características estéticas
+
+Podemos alterar a aparência dos pontos com quatro argumentos principais de `geom_point()`. O argumento `color` define a cor, `alpha` define a transparência, `size` define o tamanho e `shape` define o formato. Quando escrevemos esses argumentos fora de `aes()`, o valor escolhido vale para todos os pontos.
+
+### Cor
+
+A forma mais simples de escolher uma cor é pelo nome. A função `colors()` lista os nomes que o R reconhece, como `"steelblue"`. Também podemos usar um código hexadecimal, como `"#C8102E"`, que é o formato mais comum em identidades visuais.
+
+```{r}
+#| label: dispersao-cor
+#| fig-alt: "O mesmo gráfico de dispersão, com todos os pontos em azul."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point(color = "steelblue")
+```
+
+### Transparência
+
+O argumento `alpha` vai de 0, totalmente transparente, a 1, totalmente opaco. A transparência ajuda quando há sobreposição de pontos, porque as áreas com mais observações ficam mais escuras. Na @fig-dispersao-alpha, compare como os pontos da parte esquerda do gráfico se distinguem melhor com valores menores.
+
+```{r}
+#| label: fig-dispersao-alpha
+#| echo: false
+#| fig-cap: "O mesmo gráfico com quatro níveis de transparência."
+#| fig-alt: "Quatro gráficos de dispersão iguais, com alpha de 0,1, 0,3, 0,7 e 1. Os pontos ficam mais fortes e mais sobrepostos à medida que o alpha aumenta."
+plot_alpha <- function(valor) {
+  plot <- ggplot(zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+    geom_point(color = "steelblue", alpha = valor) +
+    labs(title = paste("alpha =", valor), x = NULL, y = NULL)
+  return(plot)
+}
+
+(plot_alpha(0.1) + plot_alpha(0.3)) / (plot_alpha(0.7) + plot_alpha(1))
+```
+
+### Tamanho
+
+O argumento `size` controla o tamanho dos pontos. Pontos maiores são mais fáceis de ver, mas se sobrepõem mais. Por isso, costumamos combinar um `size` maior com um `alpha` menor.
+
+```{r}
+#| label: dispersao-tamanho
+#| fig-alt: "Gráfico de dispersão com pontos azuis grandes e semitransparentes."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point(color = "steelblue", size = 4, alpha = 0.5)
+```
+
+### Formato
+
+O argumento `shape` recebe um número que corresponde a um formato. A @fig-dispersao-formatos mostra as opções. Os formatos de 21 a 25 têm contorno e preenchimento separados, controlados por `color` e `fill`.
+
+```{r}
+#| label: fig-dispersao-formatos
+#| echo: false
+#| fig-cap: "Formatos disponíveis no argumento `shape`."
+#| fig-alt: "Grade com os 26 formatos de ponto do R, numerados de 0 a 25."
+#| fig-asp: 0.5
+formatos <- tidyr::expand_grid(y = 3:1, x = 1:9) |>
+  slice_head(n = 26) |>
+  mutate(formato = row_number() - 1)
+
+ggplot(formatos, aes(x, y)) +
+  geom_point(aes(shape = formato), size = 4, fill = "orange") +
+  geom_text(aes(label = formato), nudge_y = 0.35, size = 3.5) +
+  scale_shape_identity() +
+  theme_void()
+```
+
+```{r}
+#| label: dispersao-formato
+#| fig-alt: "Gráfico de dispersão com círculos de contorno azul e preenchimento laranja."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point(shape = 21, color = "steelblue", fill = "orange", size = 2.5)
+```
+
+## Representar variáveis com cor e tamanho
+
+As mesmas características podem representar colunas da base. Para isso, escrevemos o argumento dentro de `aes()` e usamos o nome da coluna em vez de um valor fixo. O `ggplot2` escolhe as cores, ou os tamanhos, e cria a legenda. No gráfico abaixo, a cor indica se a zona fica no centro expandido de São Paulo, informação guardada na coluna `centro`.
+
+```{r}
+#| label: dispersao-map-centro
+#| fig-alt: "Gráfico de dispersão com duas cores, uma para zonas dentro e outra para zonas fora do centro expandido. As zonas do centro expandido se concentram nas rendas mais altas."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point(aes(color = centro))
+```
+
+Confundir os dois usos é um erro comum. Se escrevemos `aes(color = "steelblue")`, o `ggplot2` trata o texto como uma variável com um único valor, e os pontos saem em salmão, com uma legenda chamada `"steelblue"`. Portanto, valores fixos ficam fora de `aes()`, e colunas ficam dentro.
+
+Da mesma forma, `size` pode representar a população da zona. O gráfico mostra que as zonas mais populosas tendem a ter renda mais baixa.
+
+```{r}
+#| label: dispersao-map-tamanho
+#| fig-alt: "Gráfico de dispersão em que o tamanho do ponto representa a população. Os pontos maiores aparecem principalmente à esquerda, nas rendas mais baixas."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point(aes(size = populacao), alpha = 0.5)
+```
+
+Cor funciona melhor com poucos grupos. Com as sete regiões da cidade, por exemplo, fica difícil distinguir os grupos no gráfico abaixo, embora ele sugira que os pontos mais baixos sejam da região Centro.
+
+```{r}
+#| label: dispersao-map-regiao
+#| fig-alt: "Gráfico de dispersão com sete cores, uma para cada região da cidade. Os grupos se misturam e são difíceis de distinguir."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point(aes(color = regiao))
+```
+
+Podemos reduzir as sete cores a duas com uma comparação dentro de `aes()`. A região Centro é um dos sete agrupamentos da base e corresponde a um recorte menor que o centro expandido do gráfico anterior. A expressão `regiao == "Centro"` vale `TRUE` para as zonas dessa região e `FALSE` para as demais, e o `ggplot2` a trata como uma coluna.
+
+```{r}
+#| label: dispersao-map-destaque
+#| fig-alt: "Gráfico de dispersão com duas cores que separam a região Centro das demais. Boa parte dos pontos da região Centro fica abaixo dos outros, para o mesmo nível de renda."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point(aes(color = regiao == "Centro"))
+```
+
+Agora o padrão aparece com clareza. Várias zonas da região Centro têm poucos automóveis para o seu nível de renda, como Praça João Mendes, na Sé, e República. O gráfico não diz por quê, mas sugere uma hipótese a investigar, já que essas zonas estão perto de empregos e do metrô.
+
+## Títulos e rótulos
+
+Um bom gráfico explica a si mesmo. A função `labs()` define os textos, com os argumentos `title`, `subtitle`, `x`, `y` e `caption`. Ela também renomeia legendas, usando o nome da característica, como `color`. Um título que afirma o resultado poupa trabalho do leitor, que já começa a ler o gráfico sabendo o que procurar.
+
+```{r}
+#| label: dispersao-labs
+#| fig-alt: "Gráfico de dispersão entre renda e automóveis por família, com título, subtítulo, nomes dos eixos e fonte."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point() +
+  labs(
+    title = "Quanto maior a renda, mais carros",
+    subtitle = "Zonas da Pesquisa Origem e Destino na cidade de São Paulo, 2017",
+    x = "Renda familiar média (R$ por mês)",
+    y = "Automóveis por família",
+    caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino."
+  )
+```
+
+## Linha de tendência
+
+A função `geom_smooth()` resume a relação entre as variáveis em uma linha. O argumento `method = "lm"` ajusta uma regressão linear. Em `formula`, `x` e `y` são as variáveis mapeadas nos eixos, de modo que `y ~ x` estima uma reta. Como é mais uma camada, basta somá-la ao gráfico. Com `se = FALSE`, omitimos o intervalo de confiança.
+
+```{r}
+#| label: dispersao-lm
+#| fig-alt: "Gráfico de dispersão com uma linha de regressão crescente em azul."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE)
+```
+
+A linha também confirma o padrão da seção anterior, porque quase todas as zonas da região Centro ficam abaixo dela. Para testar uma relação curva, basta mudar a fórmula para `y ~ poly(x, 2)`, que estima uma curva de segundo grau. O gráfico abaixo sobrepõe a reta, em azul, e a curva, em laranja. A diferença entre as duas fica mais visível nas rendas mais altas, onde há poucas zonas, e o ajuste quase não melhora. Por isso, preferimos a reta.
+
+```{r}
+#| label: dispersao-poly
+#| fig-alt: "Gráfico de dispersão com uma reta azul e uma curva laranja. As duas linhas ficam próximas e se afastam mais nas rendas mais altas."
+ggplot(data = zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  geom_smooth(
+    method = "lm",
+    formula = y ~ poly(x, 2),
+    se = FALSE,
+    color = "darkorange"
+  )
+```
+
+A ordem das camadas importa, porque o `ggplot2` as desenha na sequência em que foram somadas. Nestes exemplos, colocamos a linha depois dos pontos para mantê-la visível.
+
+## Juntando tudo
+
+O código abaixo produz a @fig-dispersao-final, do início do capítulo. Três funções de escala ainda não apareceram. `scale_color_manual()` define as cores e os nomes da legenda, enquanto `scale_x_continuous()` e `scale_y_continuous()` formatam os números dos eixos. Elas aparecem com mais detalhes em @sec-escalas-cores, assim como `theme_minimal()` e `theme()` aparecem em @sec-tipografia-temas.
+
+```{r}
+#| label: dispersao-final-codigo
+#| ref.label: "fig-dispersao-final"
+#| eval: false
+```
+
+## Exercícios
+
+1. Refaça o gráfico básico trocando `renda_familiar` por `pct_superior`, o percentual de pessoas com ensino superior completo. A relação com os automóveis continua crescente?
+2. Mapeie `densidade` na cor dos pontos. O que muda na legenda quando a variável é numérica?
+3. Escreva um título que afirme o resultado do gráfico do exercício 1 e acrescente os nomes dos eixos com `labs()`.

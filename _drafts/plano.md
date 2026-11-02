@@ -1,0 +1,59 @@
+# Plano do livro
+
+## Decisões
+
+- Público: iniciantes e intermediários em R que não sabem fazer bons gráficos.
+- O livro reorganiza e moderniza o tutorial do blog (`restateinsight/posts/tutorial-ggplot2`), reaproveitando os bons exemplos.
+- Toda manipulação de dados usa tidyverse. O apêndice revisa as funções.
+- Os dados ficam no pacote `dadosgg`, com fonte documentada e script em `data-raw/`.
+- O livro completo fica na EKIO Academy, e o blog aponta para capítulos específicos. Os posts continuam no ar, com um aviso.
+- Código compatível com `ggplot2` >= 4.0.0, verificado pelo `.Rprofile` e por `tests/checar-idiomas.R`.
+
+## Uso do ekioplot
+
+- `comunicacao/tipografia-temas.qmd`: subseção sobre criar o próprio tema, com `theme_ekio()` como exemplo.
+- `comunicacao/funcoes-graficos.qmd`: como escrever funções de gráficos, com as funções do `ekioplot` como exemplo.
+- `receitas/receitas.qmd`: compara o gráfico feito à mão com `ekio_barplot()`, `ekio_lineplot()` e similares.
+
+## Dados
+
+Critério: incluir no `dadosgg` apenas bases com permissão clara de redistribuição.
+
+Bases pesadas ou que já têm função de download, como as malhas do `geobr`, ficam em cache no repositório do livro. O capítulo mostra a chamada real com `eval: false`, e um chunk oculto usa `readr::read_rds()` para carregar o arquivo.
+
+| Base | Situação |
+|---|---|
+| `zonas_od` (Pesquisa OD 2017) | No pacote |
+| Séries do Banco Central e do IBGE | A incluir, cobrem linhas, destaques, áreas e calor |
+| Projeções populacionais (`wpp_brazil.csv`) | A incluir, após confirmar a licença |
+| Penn World Table | A incluir, após confirmar a licença |
+| Malhas do `geobr` | Cache no livro, fora do pacote |
+| FipeZap (estudo do waffle) | Confirmar se podemos redistribuir |
+| `sample_imoveis_sp.csv`, `rents_liberdade.csv` | Fora, salvo base de anúncios da Urbit |
+| `cem_imoveis.zip` (CEM) | Fora: redistribuição incerta e base trabalhosa |
+
+## Estudos de caso
+
+- Inflação: `restateinsight/posts/general-posts/2023-09-inflation/plot.R`.
+- Waffle de aluguel e venda: `ekio-viz/R/charts/09_cities_beat_inflation.R`. O repositório `ekio-viz` é privado, então o capítulo precisa trazer o código completo.
+
+## Lista para a migração dos capítulos
+
+Rode `Rscript tests/checar-idiomas.R ~/GitHub/restateinsight/posts/tutorial-ggplot2` para a lista por arquivo e linha. Os pontos abaixo pedem decisão editorial e não aparecem todos na verificação. A estrutura de cada capítulo segue `_drafts/estrutura.md`.
+
+- `4-grafico-de-linha.qmd:209`: corrigir `linewith` para `linewidth`.
+- `6-scales-labels.qmd:405`: trocar `trans` por `transform`.
+- `6-scales-labels.qmd:390`: distinguir log natural de log na base 10.
+- `6-scales-labels.qmd:605`, `609`, `629`, `632`: ensinar a personalização com `guide_legend(theme = theme(...))`.
+- `7-themes-fonts.qmd:724`, `887`: usar `legend.position = "inside"` e `legend.position.inside`.
+- `12-2-mapas.qmd`: trocar `lwd` por `linewidth`.
+- `12-4-mapas.qmd:143`, `176`: trocar `..level..` por `after_stat(level)` quando este capítulo entrar no livro.
+- `coord_flip()`: trocar os mapeamentos de `x` e `y`, quando equivalente.
+- `7-themes-fonts.qmd:880`: `margin(rep(10, 4))` agora avisa e usa só o primeiro valor. Trocar por `margin_auto(10)`.
+- `7-themes-fonts.qmd`, chunk 13: o aviso sobre `size` em `element_line()` vem de um tema do `ggthemes`, não do código do capítulo. Como o render falha com obsolescências, escolher um tema que passe.
+- `12-3-mapas.qmd:114` e `12-4-mapas.qmd:49`, `76`: `read_municipality(3550308)` passa o código em `year`. Use `code_muni = 3550308`.
+- `12-2-mapas.qmd:190`: `geobr::read_state()` falha com o geobr 2.0.1 porque `year` agora é o primeiro argumento e não tem valor padrão. Mostrar `geobr::read_state(2010)` com `eval: false` e carregar a malha do cache oculto. Os erros seguintes do capítulo vêm em cascata.
+- `12-2-mapas.qmd`: consultas ao `censobr` falham com arrow (`code_muni == "4314902"` e tipos diferentes em `V003`). Refazer o exemplo com dados estáticos.
+- `10-grafico-de-area.qmd:369`: o capítulo estourou o limite de 300 segundos na auditoria. `as.Date("01-03-2011")` tem formato ambíguo e pode explicar a demora, mas isso não foi testado.
+- `4-grafico-de-linha.qmd`: a API do Banco Central falhou ao baixar a série 1402 durante a auditoria, mais um motivo para usar dados estáticos.
+- Incluir no capítulo de temas os recursos novos: `ink`, `paper` e `accent`, `from_theme()` e paletas definidas no tema.

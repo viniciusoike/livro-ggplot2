@@ -1,0 +1,7 @@
+# Destacar informação {#sec-destaques}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 5-grafico-text.qmd -->

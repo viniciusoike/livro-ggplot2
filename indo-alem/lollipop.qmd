@@ -1,0 +1,7 @@
+# Gráficos lollipop {#sec-lollipop}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 8-lollipop.qmd -->

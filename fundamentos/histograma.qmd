@@ -1,0 +1,7 @@
+# Histogramas {#sec-histograma}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 3-grafico-histograma.qmd -->

@@ -1,0 +1,100 @@
+project:
+  type: book
+  output-dir: _book
+  render:
+    - "*.qmd"
+    - "!_drafts/"
+
+book:
+  title: "ggplot2: do básico aos gráficos detalhados"
+  subtitle: "Como fazer bons gráficos em R"
+  author: "Vinicius Oike"
+  site-url: "https://academy.ekio.io/livros/ggplot2/"
+  repo-url: "https://github.com/viniciusoike/livro-ggplot2"
+  repo-actions: [edit, issue]
+  favicon: assets/brand/favicon-32.png
+  open-graph: true
+  search: true
+  navbar:
+    logo: assets/brand/lockup-navy.svg
+    logo-alt: "EKIO"
+    logo-href: "https://academy.ekio.io"
+    title: "Academy"
+    background: "#F1F1F1"
+    foreground: "#373A3D"
+    right:
+      - text: "Livros"
+        href: "https://academy.ekio.io/livros.html"
+      - text: "ekio.io"
+        href: "https://ekio.io"
+  sidebar:
+    style: floating
+    background: "#F1F1F1"
+  page-footer:
+    background: "#F1F1F1"
+    foreground: "#52555A"
+    left: "© 2026 Vinicius Oike · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br)"
+    right: "[EKIO Academy](https://academy.ekio.io) · [GitHub](https://github.com/viniciusoike/livro-ggplot2)"
+  chapters:
+    - index.qmd
+    - primeiros-passos.qmd
+    - part: "Fundamentos"
+      chapters:
+        - fundamentos/dispersao.qmd
+        - fundamentos/colunas.qmd
+        - fundamentos/histograma.qmd
+        - fundamentos/linhas.qmd
+    - part: "Comunicação"
+      chapters:
+        - comunicacao/destaques.qmd
+        - comunicacao/escalas-cores.qmd
+        - comunicacao/tipografia-temas.qmd
+        - comunicacao/funcoes-graficos.qmd
+    - part: "Indo além"
+      chapters:
+        - indo-alem/facets.qmd
+        - indo-alem/lollipop.qmd
+        - indo-alem/areas.qmd
+        - indo-alem/calor.qmd
+    - part: "Mapas"
+      chapters:
+        - mapas/pontos.qmd
+        - mapas/coropleticos.qmd
+    - part: "Receitas"
+      chapters:
+        - receitas/receitas.qmd
+    - part: "Gráficos detalhados"
+      chapters:
+        - estudos-de-caso/inflacao.qmd
+        - estudos-de-caso/waffle-aluguel-venda.qmd
+  appendices:
+    - apendices/manipular-para-enxergar.qmd
+
+lang: pt
+
+execute:
+  freeze: auto
+  message: false
+  warning: false
+
+knitr:
+  opts_chunk:
+    fig.align: center
+    fig.width: 8
+    fig.asp: 0.618
+    out.width: "85%"
+    dev: ragg_png
+    dpi: 200
+
+format:
+  html:
+    theme:
+      - cosmo
+      - theme.scss
+    include-in-header: head.html
+    highlight-style: assets/themes/material-palenight-r.theme
+    toc: true
+    toc-title: "Nesta página"
+    number-depth: 2
+    link-external-newwindow: true
+    code-copy: true

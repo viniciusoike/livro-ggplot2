@@ -1,0 +1,7 @@
+# Gráficos de linha {#sec-linhas}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 4-grafico-de-linha.qmd -->

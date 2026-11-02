@@ -1,0 +1,7 @@
+# Tipografia e temas {#sec-tipografia-temas}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 7-themes-fonts.qmd; inclui subseção sobre criar o próprio tema, com theme_ekio() -->

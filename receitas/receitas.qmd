@@ -1,0 +1,7 @@
+# Receitas {#sec-receitas}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 15-recipes.qmd; compara gráficos feitos à mão com funções do ekioplot -->

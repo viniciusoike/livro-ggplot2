@@ -1,0 +1,7 @@
+# Facets {#sec-facets}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 9-facets.qmd -->

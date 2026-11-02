@@ -1,0 +1,7 @@
+# Funções de gráficos {#sec-funcoes-graficos}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: novo; funções do ekioplot como exemplo -->

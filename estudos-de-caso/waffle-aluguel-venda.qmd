@@ -1,0 +1,7 @@
+# Aluguel e venda contra a inflação {#sec-caso-waffle}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: ekio-viz/R/charts/09_cities_beat_inflation.R -->

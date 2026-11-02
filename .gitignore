@@ -1,0 +1,9 @@
+/_book/
+/.quarto/
+.DS_Store
+.Rhistory
+.Rproj.user
+Rplots.pdf
+**/*.quarto_ipynb
+.netlify/
+/_drafts/auditoria/saida/
