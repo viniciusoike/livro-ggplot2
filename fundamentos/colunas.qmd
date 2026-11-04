@@ -7,6 +7,7 @@ library(ggplot2)
 library(dadosgg)
 library(dplyr)
 library(forcats)
+library(patchwork)
 ```
 
 ```{r}
@@ -15,7 +16,7 @@ library(forcats)
 #| include: false
 ```
 
-O gráfico de colunas compara valores entre categorias, e a altura de cada coluna representa um valor. Neste capítulo, usamos esse gráfico para mostrar como os empregos e os moradores de São Paulo estão distribuídos pela cidade. A resposta está na @fig-colunas-final, em que a região Centro tem sete vezes mais empregos por morador do que a região Leste II.
+O gráfico de colunas é a forma mais comum de comparar valores entre categorias, e também uma das mais fáceis de melhorar. Quase todos os ajustes deste capítulo tratam de decisões que o `ggplot2` toma por nós, como a ordem das categorias e o espaço em torno do eixo. Usamos como exemplo uma pergunta sobre São Paulo: como os empregos se distribuem em relação aos moradores? A @fig-colunas-final responde que a região Centro tem cerca de sete vezes mais empregos por morador que a região Leste II.
 
 ```{r}
 #| label: fig-colunas-final
@@ -24,15 +25,21 @@ O gráfico de colunas compara valores entre categorias, e a altura de cada colun
 #| fig-alt: "Gráfico de colunas horizontais com o número de empregos para cada 100 moradores nas sete regiões de São Paulo, em ordem decrescente: Centro, 176; Centro-Oeste, 117; Centro-Sul, 67; Leste I, 51; Norte, 34; Sul, 33; Leste II, 25. A coluna da região Centro está em vermelho, e as demais estão em cinza."
 #| fig-asp: 0.5
 regioes |>
-  mutate(
-    empregos_100 = 100 * empregos_mil / populacao_mil,
-    regiao = fct_reorder(regiao, empregos_100)
-  ) |>
+  mutate(regiao = fct_reorder(regiao, empregos_100)) |>
   ggplot(aes(x = empregos_100, y = regiao)) +
   geom_col(aes(fill = regiao == "Centro"), width = 0.75) +
-  geom_text(aes(label = round(empregos_100)), hjust = -0.3, size = 3.5) +
+  geom_text(
+    aes(label = round(empregos_100)),
+    hjust = 0,
+    nudge_x = 2,
+    size = 10,
+    size.unit = "pt"
+  ) +
   scale_x_continuous(expand = expansion(mult = c(0, 0.08))) +
-  scale_fill_manual(values = c("gray60", "#C8102E"), guide = "none") +
+  scale_fill_manual(
+    values = c("TRUE" = "#C8102E", "FALSE" = "gray60"),
+    guide = "none"
+  ) +
   labs(
     title = "Centro tem 176 empregos para cada 100 moradores",
     subtitle = "Regiões da cidade de São Paulo, 2017",
@@ -41,106 +48,185 @@ regioes |>
     caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino."
   ) +
   theme_minimal() +
-  theme(panel.grid = element_blank(), axis.text.x = element_blank())
+  theme(
+    panel.grid = element_blank(),
+    axis.text.x = element_blank(),
+    axis.text.y = element_text(size = 10),
+    plot.title.position = "plot",
+    plot.caption.position = "plot",
+    plot.caption = element_text(hjust = 0)
+  )
 ```
-
-Este capítulo usa a estrutura de um gráfico, os textos de `labs()` e a diferença entre fixar e mapear uma característica, apresentados em @sec-dispersao. O que há de novo é a origem da altura das colunas, a ordem das categorias e as formas de mostrar grupos.
 
 ## Os dados
 
-A base `zonas_od` tem uma linha para cada zona da Pesquisa Origem e Destino, e queremos comparar as sete regiões da cidade. Portanto, precisamos somar as zonas de cada região. A função `summarise()` faz essa soma, e o argumento `.by` define os grupos. Dividimos os totais por mil porque os eixos ficam mais fáceis de ler assim.
+A base `zonas_od` tem uma linha para cada zona da Pesquisa Origem e Destino. Somamos as zonas de cada uma das sete regiões e calculamos o número de empregos para cada 100 moradores.
 
 ```{r}
 #| label: dados-regioes
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+library(forcats)
+
 regioes <- zonas_od |>
   summarise(
-    empregos_mil = sum(empregos) / 1000,
-    populacao_mil = sum(populacao) / 1000,
+    empregos = sum(empregos),
+    populacao = sum(populacao),
     .by = regiao
-  )
+  ) |>
+  mutate(empregos_100 = 100 * empregos / populacao)
 
 regioes
 ```
 
-A tabela já mostra um desencontro. A região Sul é a mais populosa, com quase 2,7 milhões de moradores, e tem cerca de 900 mil empregos. A região Centro tem menos de 500 mil moradores e cerca de 800 mil empregos.
+Como a tabela já traz o valor de cada coluna, usamos `geom_col()`. A função `geom_bar()` serve para outro caso, porque conta as linhas de cada categoria. Mesmo quando queremos uma contagem, preferimos calcular antes com `count()` e usar `geom_col()`, pois assim podemos conferir a tabela.
 
-## Contar linhas ou usar um valor
+## O gráfico padrão
 
-O `ggplot2` tem duas funções para desenhar colunas, e a escolha depende do formato dos dados. A função `geom_bar()` conta as linhas de cada categoria e usa a contagem como altura, por isso recebe apenas `x`. O gráfico abaixo parte de `zonas_od` e mostra quantas zonas cada região tem.
-
-```{r}
-#| label: colunas-geom-bar
-#| fig-alt: "Gráfico de colunas com o número de zonas por região. A região Centro-Oeste tem o maior número, cerca de 60, e a região Centro tem o menor, cerca de 30."
-ggplot(data = zonas_od, aes(x = regiao)) +
-  geom_bar()
-```
-
-A função `geom_col()` usa o valor que já está na tabela, por isso recebe `x` e `y`. É a função adequada para `regioes`, em que cada linha já traz o total de uma região. Na prática, é a mais comum das duas, porque costumamos resumir os dados antes de fazer o gráfico.
+O gráfico abaixo é o ponto de partida. Ele está correto, mas exige trabalho do leitor, que precisa percorrer as colunas em ordem alfabética para descobrir qual região lidera. O nome da variável aparece como título do eixo, e nada indica o que o gráfico quer mostrar.
 
 ```{r}
-#| label: colunas-geom-col
-#| fig-alt: "Gráfico de colunas com o número de empregos por região, em ordem alfabética. A região Centro-Oeste tem a coluna mais alta, com cerca de 1,2 milhão de empregos."
-ggplot(data = regioes, aes(x = regiao, y = empregos_mil)) +
+#| label: colunas-padrao
+#| fig-alt: "Gráfico de colunas verticais cinza-escuras com empregos para cada 100 moradores por região, em ordem alfabética. Os títulos dos eixos são os nomes das variáveis, e há um espaço entre as colunas e a base do painel."
+ggplot(regioes, aes(x = regiao, y = empregos_100)) +
   geom_col()
 ```
 
-A diferença entre as duas está na **estatística**, o cálculo que uma camada faz antes de desenhar. Em `geom_bar()`, a estatística padrão é a contagem. Em `geom_col()`, é a identidade, que mantém os valores como estão. Podemos pedir outra estatística, como a mediana da renda das zonas, escrevendo `geom_bar(stat = "summary", fun = "median")` com `x` e `y` no mapeamento. Ainda assim, preferimos calcular com `summarise()`, porque a tabela resultante pode ser conferida antes de virar gráfico.
+## Ordem e orientação
 
-## Ordenar as categorias
+A ordem alfabética raramente ajuda, porque faz o leitor comparar cada coluna com as demais. A função `fct_reorder()` ordena as regiões pelo valor e transforma o gráfico em um ranking. Quando as categorias têm uma sequência própria, como faixas de renda, mantemos essa sequência e definimos a ordem com `fct_relevel()`.
 
-O gráfico anterior segue a ordem alfabética, que dificulta a comparação entre as regiões. Em uma variável de texto, o `ggplot2` ordena as categorias pelo alfabeto. Para mudar a ordem, transformamos a coluna em um fator, um tipo de variável que guarda as categorias em uma sequência definida.
-
-A função `fct_reorder()`, do pacote `forcats`, ordena as categorias a partir de uma variável numérica. Com `.desc = TRUE`, a sequência vai do maior valor para o menor. Fazemos essa mudança em `mutate()`, e o restante do código continua igual.
+Rankings funcionam melhor na horizontal. Os nomes ficam legíveis sem girar o texto, e o leitor percorre a lista de cima para baixo. Para virar o gráfico, basta trocar `x` e `y` no mapeamento. Como o eixo vertical cresce de baixo para cima, a ordem crescente de `fct_reorder()` coloca a maior coluna no topo. Guardamos o resultado em `base`, e as próximas seções somam apenas o que muda.
 
 ```{r}
 #| label: colunas-ordenadas
-#| fig-alt: "Gráfico de colunas com o número de empregos por região, em ordem decrescente: Centro-Oeste, Sul, Leste I, Centro, Norte, Centro-Sul e Leste II."
-regioes |>
-  mutate(regiao = fct_reorder(regiao, empregos_mil, .desc = TRUE)) |>
-  ggplot(aes(x = regiao, y = empregos_mil)) +
-  geom_col()
-```
-
-Ordenar pelo valor é a melhor escolha quando as categorias não têm uma sequência própria, como acontece com as regiões. Categorias como faixas de renda ou de idade já têm uma ordem que o leitor espera, e ela deve ser mantida. Nesses casos, definimos a sequência à mão com `fct_relevel()`.
-
-## Preenchimento e contorno
-
-Em uma coluna, a cor tem duas partes. O argumento `fill` define o preenchimento, e `color` define o contorno. Como o contorno costuma ser dispensável, `fill` é o argumento que mais usamos.
-
-As regras de @sec-dispersao valem aqui. Fora de `aes()`, o valor se aplica a todas as colunas. Dentro de `aes()`, ele representa uma coluna da tabela ou uma comparação, como `regiao == "Centro"`, que destaca uma das categorias. Guardamos a tabela ordenada em `regioes_ordem`, e o gráfico muda apenas na camada de colunas.
-
-```{r}
-#| label: colunas-fill
-#| fig-alt: "Gráfico de colunas com o número de empregos por região, em ordem decrescente. A coluna da região Centro tem uma cor diferente das demais, e a legenda mostra os valores TRUE e FALSE."
+#| fig-alt: "Gráfico de colunas horizontais com as regiões em ordem decrescente, da região Centro, no topo, à região Leste II, na base."
 regioes_ordem <- regioes |>
-  mutate(regiao = fct_reorder(regiao, empregos_mil, .desc = TRUE))
+  mutate(regiao = fct_reorder(regiao, empregos_100))
 
-ggplot(data = regioes_ordem, aes(x = regiao, y = empregos_mil)) +
-  geom_col(aes(fill = regiao == "Centro"))
+base <- ggplot(regioes_ordem, aes(x = empregos_100, y = regiao))
+
+base + geom_col()
 ```
 
-A legenda desse gráfico mostra `TRUE` e `FALSE`, o que não informa muito ao leitor. Em @sec-cores, vemos como escolher as cores e retirar a legenda, como fizemos na @fig-colunas-final.
+## Largura das colunas
 
-## Colunas horizontais
-
-Nomes longos pedem colunas horizontais, porque o texto fica legível sem precisar ser girado. Para virar o gráfico, basta trocar `x` e `y` no mapeamento. O exemplo abaixo seleciona as dez zonas com mais empregos com `slice_max()` e usa `fct_reorder()` novamente.
+O argumento `width` define a largura da coluna como uma fração do espaço de cada categoria. O valor padrão é 0,9, que deixa pouco ar entre as colunas e cria um bloco pesado. Na @fig-colunas-largura, 0,75 mantém o peso visual e separa melhor as regiões, enquanto 0,5 começa a dar mais destaque aos vazios do que às colunas. Esse valor funciona em conjunto com a altura da figura. Com poucas categorias, reduzimos a altura em vez de afinar as colunas, e por isso a @fig-colunas-final usa `fig-asp: 0.5`.
 
 ```{r}
-#| label: colunas-horizontais
-#| fig-alt: "Gráfico de colunas horizontais com as dez zonas com mais empregos. Granja Julieta e Berrini têm cerca de 100 mil empregos cada, e República vem logo depois. Masp fecha a lista, com cerca de 45 mil."
-zonas_od |>
-  slice_max(empregos, n = 10) |>
-  mutate(zona = fct_reorder(zona, empregos)) |>
-  ggplot(aes(x = empregos / 1000, y = zona)) +
-  geom_col() +
-  labs(x = "Empregos (mil)", y = NULL)
+#| label: fig-colunas-largura
+#| echo: false
+#| fig-cap: "O mesmo gráfico com três valores de `width`."
+#| fig-alt: "Três gráficos de colunas horizontais lado a lado, com largura 0,9, 0,75 e 0,5. As colunas ficam mais finas e os vazios entre elas aumentam da esquerda para a direita."
+#| fig-asp: 0.35
+plot_largura <- function(valor) {
+  plot <- base +
+    geom_col(width = valor) +
+    labs(title = paste("width =", valor), x = NULL, y = NULL) +
+    theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
+  return(plot)
+}
+
+plot_largura(0.9) + plot_largura(0.75) + plot_largura(0.5)
 ```
 
-Neste caso, não usamos `.desc = TRUE`. O eixo vertical começa de baixo para cima, portanto a ordem crescente deixa a maior coluna no topo, que é o lugar em que o leitor começa a ler.
+## A base no zero
 
-## Mostrar grupos
+A altura de uma coluna representa um valor, e por isso ela precisa partir do zero. Se a base muda, a proporção entre as colunas deixa de corresponder à proporção entre os valores. O `ggplot2` protege parcialmente contra esse erro. Com `scale_x_continuous(limits = c(20, NA))`, por exemplo, a coluna começa fora dos limites, e as colunas desaparecem do gráfico. Quando o intervalo que interessa está longe do zero, a saída costuma ser trocar a forma, e @sec-linhas e @sec-lollipop mostram alternativas.
 
-Até aqui, cada categoria tinha uma única coluna. Com uma segunda variável, cada região se divide em grupos, e o argumento `position` define como as partes aparecem. Para comparar, separamos os empregos de cada região entre as zonas dentro e fora do centro expandido.
+Mesmo com a base correta, o padrão deixa um espaço entre o zero e o início das colunas. O `ggplot2` expande cada eixo em 5% da sua amplitude, o que é útil para pontos, mas faz as colunas parecerem soltas. A função `expansion()` controla esse espaço, e `mult = c(0, 0.08)` tira a folga do início e deixa 8% no fim. Usaremos essa folga final para os rótulos na próxima seção. @sec-escalas trata da expansão em geral.
+
+```{r}
+#| label: colunas-expansao
+#| fig-alt: "Gráfico de colunas horizontais em que as colunas começam exatamente na borda esquerda do painel, junto aos nomes das regiões."
+base +
+  geom_col(width = 0.75) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.08)))
+```
+
+## Rótulos diretos
+
+Com sete colunas, o leitor consegue ler cada valor no próprio gráfico. Os rótulos substituem o eixo horizontal e as linhas de grade, que passam a repetir a informação. Três detalhes de `geom_text()` fazem diferença.
+
+O primeiro é o alinhamento. Com `hjust = 0`, o texto começa no fim da coluna, e `nudge_x = 2` afasta esse início em duas unidades do eixo. Valores negativos como `hjust = -0.3` também afastam o texto, mas a distância depende da largura do rótulo, de modo que números de três dígitos ficam mais longe da coluna do que números de dois.
+
+O segundo é a unidade do tamanho. Em `geom_text()`, `size` usa milímetros por padrão, enquanto os tamanhos do tema usam pontos. Com `size.unit = "pt"`, os dois falam a mesma língua, e o rótulo pode acompanhar o texto do eixo. @sec-tamanhos explica essas unidades em detalhe.
+
+O terceiro é a precisão. A função `round()` remove casas decimais que não ajudam a comparar as regiões. Em rótulos com decimais, precisamos também da vírgula brasileira, que aparece em @sec-escalas.
+
+```{r}
+#| label: colunas-rotulos
+#| fig-alt: "Gráfico de colunas horizontais com o valor escrito logo depois do fim de cada coluna, de 176 na região Centro a 25 na região Leste II."
+base +
+  geom_col(width = 0.75) +
+  geom_text(
+    aes(label = round(empregos_100)),
+    hjust = 0,
+    nudge_x = 2,
+    size = 10,
+    size.unit = "pt"
+  ) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.08)))
+```
+
+## Destacar uma coluna
+
+Todas as colunas têm a mesma cor, então nada aponta para a mensagem do gráfico. Mapeamos em `fill` uma comparação, que separa a região Centro das demais, e definimos as cores em `scale_fill_manual()`. Os nomes em `values` ligam cada resultado a uma cor, o que evita trocas se a ordem dos valores mudar. O cinza mantém as outras regiões como contexto. Com `guide = "none"`, retiramos a legenda, porque o título já diz qual é a região em destaque. @sec-cores desenvolve esse uso do cinza.
+
+```{r}
+#| label: colunas-destaque
+#| fig-alt: "Gráfico de colunas horizontais com rótulos, em que a coluna da região Centro está em vermelho e as demais estão em cinza, sem legenda."
+com_destaque <- base +
+  geom_col(aes(fill = regiao == "Centro"), width = 0.75) +
+  geom_text(
+    aes(label = round(empregos_100)),
+    hjust = 0,
+    nudge_x = 2,
+    size = 10,
+    size.unit = "pt"
+  ) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.08))) +
+  scale_fill_manual(
+    values = c("TRUE" = "#C8102E", "FALSE" = "gray60"),
+    guide = "none"
+  )
+
+com_destaque
+```
+
+## Textos e tema
+
+O último passo retira o que sobrou e alinha os textos. Um título que afirma o resultado diz ao leitor o que procurar, e os nomes das regiões dispensam títulos nos eixos. No tema, retiramos a grade e os números do eixo horizontal, já repetidos nos rótulos, e igualamos o tamanho dos nomes das regiões ao dos rótulos.
+
+Em gráficos horizontais, vale olhar também para a margem esquerda. O `ggplot2` alinha o título ao painel, que começa depois dos nomes das categorias. Com `plot.title.position = "plot"`, o título, o subtítulo e os nomes passam a partir da mesma margem. Fazemos o mesmo com a fonte, usando `plot.caption.position` e `hjust = 0`. @sec-tipografia-temas trata dos elementos do tema.
+
+```{r}
+#| label: colunas-tema
+#| fig-alt: "A versão final do gráfico de colunas horizontais, com título, subtítulo e fonte alinhados à margem esquerda, sem grade e sem números no eixo horizontal."
+#| fig-asp: 0.5
+com_destaque +
+  labs(
+    title = "Centro tem 176 empregos para cada 100 moradores",
+    subtitle = "Regiões da cidade de São Paulo, 2017",
+    x = NULL,
+    y = NULL,
+    caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino."
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid = element_blank(),
+    axis.text.x = element_blank(),
+    axis.text.y = element_text(size = 10),
+    plot.title.position = "plot",
+    plot.caption.position = "plot",
+    plot.caption = element_text(hjust = 0)
+  )
+```
+
+## Colunas com grupos
+
+Uma segunda variável divide cada coluna em partes, e o argumento `position` decide como elas aparecem. A escolha depende da comparação que o leitor deve fazer. Para mostrar, separamos os empregos de cada região entre as zonas dentro e fora do centro expandido.
 
 ```{r}
 #| label: dados-areas
@@ -148,43 +234,65 @@ areas <- zonas_od |>
   summarise(empregos_mil = sum(empregos) / 1000, .by = c(regiao, centro)) |>
   mutate(
     area = if_else(centro, "Centro expandido", "Fora do centro expandido"),
-    regiao = fct_reorder(regiao, empregos_mil, .fun = sum, .desc = TRUE)
+    regiao = fct_reorder(regiao, empregos_mil, .fun = sum)
   )
+
+grafico <- ggplot(areas, aes(x = empregos_mil, y = regiao, fill = area)) +
+  scale_fill_manual(values = c("#C8102E", "gray60")) +
+  labs(x = "Empregos (mil)", y = NULL, fill = NULL) +
+  theme_minimal() +
+  theme(
+    legend.position = "top",
+    legend.justification = "left",
+    plot.title.position = "plot"
+  )
+
+eixo_mil <- scale_x_continuous(
+  labels = scales::label_number(big.mark = "."),
+  expand = expansion(mult = c(0, 0.02))
+)
 ```
 
-Em `fct_reorder()`, o argumento `.fun = sum` ordena as regiões pelo total, já que agora cada uma pode ocupar duas linhas da tabela. Basta mapear `fill` para que o `ggplot2` empilhe os grupos, porque `position = "stack"` é o padrão. O empilhamento mostra bem o total de cada região, mas dificulta comparar a parte de cima das colunas, que não tem uma base comum.
+Empilhar é o padrão e destaca o total de cada região. Em compensação, só a primeira parte de cada coluna tem uma base comum, e as demais ficam difíceis de comparar. O `ggplot2` coloca o primeiro grupo da legenda no fim da pilha, e `position_stack(reverse = TRUE)` inverte essa ordem para que o centro expandido parta da base e a legenda acompanhe as colunas.
 
 ```{r}
 #| label: colunas-stack
-#| fig-alt: "Gráfico de colunas empilhadas com os empregos por região. As regiões Centro-Oeste, Centro-Sul e Leste I têm as duas partes, Centro está só dentro do centro expandido, e Sul, Norte e Leste II estão só fora dele."
-grafico <- ggplot(data = areas, aes(x = regiao, y = empregos_mil, fill = area)) +
-  labs(x = NULL, y = "Empregos (mil)", fill = NULL)
-
-grafico + geom_col()
+#| fig-alt: "Gráfico de colunas horizontais empilhadas com os empregos por região, em milhares. As regiões Centro-Oeste, Centro-Sul e Leste I têm as duas partes. A região Centro está só no centro expandido, e as regiões Sul, Norte e Leste II estão só fora dele."
+grafico +
+  geom_col(position = position_stack(reverse = TRUE), width = 0.75) +
+  eixo_mil
 ```
 
-Guardamos a base do gráfico no objeto `grafico`, e cada variação soma apenas a camada que muda. Com `position = "dodge"`, as colunas ficam lado a lado e passam a ter a mesma base, o que facilita a comparação entre os grupos. Usamos a função `position_dodge()` com `preserve = "single"` para que todas as colunas tenham a mesma largura, inclusive nas regiões com um único grupo.
+Colunas lado a lado dão uma base comum a todas as partes e facilitam a comparação entre os grupos. O gráfico perde o total, porque o leitor precisa somar as partes de cabeça. Em `position_dodge()`, `preserve = "single"` mantém a mesma largura em todas as colunas, inclusive nas regiões com um único grupo, e `reverse = TRUE` coloca o primeiro grupo no alto.
 
 ```{r}
 #| label: colunas-dodge
-#| fig-alt: "Gráfico de colunas lado a lado com os empregos por região, separados entre zonas dentro e fora do centro expandido. Todas as colunas têm a mesma largura."
-grafico + geom_col(position = position_dodge(preserve = "single"))
+#| fig-alt: "Gráfico de colunas horizontais lado a lado com os empregos por região, separados entre zonas dentro e fora do centro expandido. Todas as colunas têm a mesma largura."
+grafico +
+  geom_col(
+    position = position_dodge(preserve = "single", reverse = TRUE),
+    width = 0.75
+  ) +
+  eixo_mil
 ```
 
-Com `position = "fill"`, todas as colunas chegam a 100%, e cada parte mostra sua participação na região. Essa versão responde a uma pergunta diferente, porque mostra a composição de cada região e esconde o tamanho dela. Por isso, a região Centro e a região Centro-Oeste parecem ter a mesma altura, embora a segunda tenha mais empregos. A função `label_percent()`, apresentada em @sec-escalas, escreve o eixo em percentual.
+Com `position_fill()`, todas as colunas chegam a 100%, e o gráfico passa a responder a outra pergunta, sobre a composição de cada região. A região Centro e a região Centro-Oeste terminam no mesmo ponto, embora a segunda tenha mais empregos. Portanto, essa versão esconde o tamanho das regiões e pede que o texto informe essa diferença quando ela importar.
 
 ```{r}
 #| label: colunas-fill-position
-#| fig-alt: "Gráfico de colunas empilhadas em que todas as colunas chegam a 100%. A parte dentro do centro expandido é de cerca de 70% nas regiões Centro-Oeste e Centro-Sul e de cerca de 54% na região Leste I."
+#| fig-alt: "Gráfico de colunas horizontais empilhadas em que todas chegam a 100%. A parte dentro do centro expandido é de cerca de 70% nas regiões Centro-Oeste e Centro-Sul, de cerca de 54% na região Leste I e de 100% na região Centro."
 grafico +
-  geom_col(position = "fill") +
-  scale_y_continuous(labels = scales::label_percent()) +
-  labs(y = "Participação nos empregos da região")
+  geom_col(position = position_fill(reverse = TRUE), width = 0.75) +
+  scale_x_continuous(
+    labels = scales::label_percent(),
+    expand = expansion(mult = c(0, 0.02))
+  ) +
+  labs(x = "Participação nos empregos da região")
 ```
 
 ## Juntando tudo
 
-O código abaixo produz a @fig-colunas-final, do início do capítulo. Ele calcula a razão entre empregos e moradores e ordena as regiões por ela. A comparação em `aes()` destaca a região Centro, e as colunas horizontais deixam os nomes legíveis. Três elementos antecipam capítulos seguintes, porque `geom_text()` aparece em @sec-destaques, as escalas em @sec-escalas e @sec-cores, e `theme()` em @sec-tipografia-temas.
+O código abaixo produz a @fig-colunas-final. Cada trecho veio de uma seção anterior, e a figura usa `fig-asp: 0.5` para evitar colunas desnecessariamente grossas.
 
 ```{r}
 #| label: colunas-final-codigo
@@ -194,6 +302,7 @@ O código abaixo produz a @fig-colunas-final, do início do capítulo. Ele calcu
 
 ## Exercícios
 
-1. Use `geom_bar()` para contar quantas zonas ficam dentro e fora do centro expandido, com a coluna `centro` em `x`.
-2. Refaça o gráfico ordenado trocando `empregos_mil` por `populacao_mil`. Quais regiões mudam mais de posição?
-3. Faça um gráfico horizontal com as dez zonas de maior população. Elas coincidem com as zonas de mais empregos?
+1. Refaça a @fig-colunas-final com as dez zonas que têm mais empregos, usando `slice_max()`. Os nomes mais longos pedem alguma mudança no gráfico?
+2. Destaque a região Leste II em vez da região Centro e reescreva o título para acompanhar a nova mensagem.
+3. Troque os rótulos por valores com uma casa decimal e vírgula, usando `scales::label_number()`. A informação adicional ajuda o leitor?
+4. Parta do gráfico lado a lado de `areas` e deixe-o pronto, com rótulos diretos em vez de eixo e com os nomes dos grupos no título ou no subtítulo.
