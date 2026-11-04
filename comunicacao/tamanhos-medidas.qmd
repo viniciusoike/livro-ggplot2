@@ -1,0 +1,7 @@
+# Tamanhos e medidas {#sec-tamanhos}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: novo -->

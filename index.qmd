@@ -1,7 +1,21 @@
 # Prefácio {.unnumbered}
 
-Este livro ensina a fazer bons gráficos em R com o `ggplot2`. Ele foi escrito para quem já trabalha com dados, sabe rodar código em R e ainda não consegue transformar uma tabela em um gráfico claro.
+Este livro ensina a fazer gráficos prontos para o trabalho com o `ggplot2`. Ele foi escrito para quem já programa em R e já fez gráficos básicos, mas ainda não consegue chegar ao resultado que imagina.
 
-Os exemplos usam dados reais, principalmente brasileiros, guardados no pacote `dadosgg`. Toda manipulação de dados usa o tidyverse, e o apêndice @sec-manipular revisa as funções mais usadas.
+O caminho entre um gráfico padrão e um gráfico pronto passa por muitas decisões pequenas, como a ordem das categorias, o tamanho da fonte e o espaço em torno do eixo. Cada capítulo parte de um gráfico padrão e resolve seus problemas um por vez. *ggplot2: Elegant Graphics for Data Analysis*, de Hadley Wickham, é a melhor referência para os recursos do pacote, e *Fundamentals of Data Visualization*, de Claus Wilke, é a melhor referência para os princípios. Este livro aplica os dois em código.
 
-O livro começa pelos quatro gráficos que resolvem boa parte do trabalho diário e passa, em seguida, ao que torna um gráfico fácil de ler: títulos, destaques, escalas, cores e temas. Depois, apresenta gráficos menos comuns, mapas e um livro de receitas. A última parte reconstrói, passo a passo, gráficos com muitos detalhes.
+Os exemplos usam dados reais, principalmente brasileiros, guardados no pacote `dadosgg`. O código mostra toda a manipulação de dados, feita com o tidyverse, sem explicá-la. Quem precisar de uma introdução ao assunto pode começar por *R for Data Science*.
+
+O livro começa pelos gráficos mais usados no dia a dia e passa, em seguida, ao que vale para qualquer gráfico: escalas, cores, texto, temas e tamanhos. Depois, apresenta outros gráficos e mapas, e a parte de gráficos detalhados reconstrói casos complexos, decisão por decisão. O fim do livro mostra como reaproveitar um estilo em muitos gráficos.
+
+## Instalação {.unnumbered}
+
+Para acompanhar o livro, instale os pacotes abaixo. O `dadosgg` traz as bases dos exemplos e fica no GitHub, por isso usamos o `pak` para instalá-lo.
+
+```{r}
+#| eval: false
+install.packages(c("ggplot2", "dplyr", "tidyr", "forcats", "patchwork", "scales", "pak"))
+pak::pak("viniciusoike/dadosgg")
+```
+
+O livro usa o `ggplot2` 4.0.0 ou mais recente. Para conferir a versão instalada, rode `packageVersion("ggplot2")`.

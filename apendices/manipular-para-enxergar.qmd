@@ -1,7 +1,0 @@
-# Manipular para enxergar {#sec-manipular}
-
-::: {.callout-note}
-Capítulo em desenvolvimento.
-:::
-
-<!-- Origem: apendix-manipular-enxergar.qmd -->

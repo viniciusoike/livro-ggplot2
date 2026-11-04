@@ -1,0 +1,7 @@
+# A ascensão da China no PIB mundial {#sec-caso-pib-mundial}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: ekio-viz/R/charts/04_world_wealth.R -->

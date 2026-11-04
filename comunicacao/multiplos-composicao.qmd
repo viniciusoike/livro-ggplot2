@@ -1,0 +1,7 @@
+# Pequenos múltiplos e composição {#sec-multiplos}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 9-facets.qmd; composição com patchwork é nova -->

@@ -2,9 +2,12 @@
 
 ## Decisões
 
-- Público: iniciantes e intermediários em R que não sabem fazer bons gráficos.
-- O livro reorganiza e moderniza o tutorial do blog (`restateinsight/posts/tutorial-ggplot2`), reaproveitando os bons exemplos.
-- Toda manipulação de dados usa tidyverse. O apêndice revisa as funções.
+- Título de trabalho: *Gráficos profissionais com ggplot2: do gráfico padrão ao gráfico pronto*. O subtítulo final deve ser mais forte.
+- Público: quem já programa em R e já fez gráficos básicos no `ggplot2`, mas tem dificuldade para chegar a gráficos prontos para o trabalho.
+- Proposta: ensinar a fazer ótimos gráficos no `ggplot2`. O livro de Hadley Wickham ensina os recursos do pacote, e o de Claus Wilke ensina os princípios. Este livro liga os dois em código aplicado, com detalhes como tamanho de fonte, espessura de linha e expansão de escala.
+- Um detalhe entra no livro quando a falta dele prejudica um gráfico real. O livro não tenta cobrir todos os recursos do pacote nem as extensões com `ggproto`.
+- Manipulação de dados: o código usa tidyverse e aparece completo, mas o livro não a ensina e remete a R for Data Science.
+- O livro é para ser lido em sequência, e cada conceito tem um único capítulo dono. Os posts do blog (`restateinsight/posts/tutorial-ggplot2`) servem de fonte de exemplos, e a maior parte dos detalhes é texto novo.
 - Os dados ficam no pacote `dadosgg`, com fonte documentada e script em `data-raw/`.
 - O livro completo fica na EKIO Academy, e o blog aponta para capítulos específicos. Os posts continuam no ar, com um aviso.
 - Código compatível com `ggplot2` >= 4.0.0, verificado pelo `.Rprofile` e por `tests/checar-idiomas.R`.
@@ -16,9 +19,9 @@
 
 ## Uso do ekioplot
 
-- `comunicacao/tipografia-temas.qmd`: subseção sobre criar o próprio tema, com `theme_ekio()` como exemplo.
-- `comunicacao/funcoes-graficos.qmd`: como escrever funções de gráficos, com as funções do `ekioplot` como exemplo.
-- `receitas/receitas.qmd`: compara o gráfico feito à mão com `ekio_barplot()`, `ekio_lineplot()` e similares.
+- `producao/tema-proprio.qmd`: como criar um tema próprio, com `theme_ekio()` como exemplo.
+- `producao/funcoes-graficos.qmd`: como escrever funções de gráficos, com as funções do `ekioplot` como exemplo.
+- `apendices/receitas.qmd`: compara o gráfico feito à mão com `ekio_barplot()`, `ekio_lineplot()` e similares.
 
 ## Dados
 
@@ -39,8 +42,20 @@ Bases pesadas ou que já têm função de download, como as malhas do `geobr`, f
 
 ## Estudos de caso
 
+Confirmados:
+
 - Inflação: `restateinsight/posts/general-posts/2023-09-inflation/plot.R`.
-- Waffle de aluguel e venda: `ekio-viz/R/charts/09_cities_beat_inflation.R`. O repositório `ekio-viz` é privado, então o capítulo precisa trazer o código completo.
+- Waffle de aluguel e venda: `ekio-viz/R/charts/09_cities_beat_inflation.R`.
+
+- PIB mundial: `ekio-viz/R/charts/04_world_wealth.R`.
+- Média do deslocamento: `ekio-viz/R/charts/20_misleading_averages.R`.
+- Viagens longas em Porto Alegre: `ekio-viz/R/charts/08_long_commutes_poa.R`.
+
+Em dúvida: dias quentes nas capitais (`ekio-viz/R/charts/38_hot_days_capitals.R`), que também pode servir de exemplo no capítulo de calor.
+
+O repositório `ekio-viz` é privado, e Vinicius aceita abrir o código dos casos escolhidos. O capítulo traz o código completo, reescrito para não depender de `R/setup.R`. A licença dos dados ainda precisa ser confirmada em cada caso.
+
+Reproduções de gráficos da imprensa ficam fora do livro e podem virar outro livro ou um post.
 
 ## Lista para a migração dos capítulos
 

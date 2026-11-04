@@ -1,0 +1,7 @@
+# Do padrão ao gráfico pronto {#sec-padrao-pronto}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: novo -->

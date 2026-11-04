@@ -1,4 +1,4 @@
-# Destacar informação {#sec-destaques}
+# Texto e anotação {#sec-texto}
 
 ::: {.callout-note}
 Capítulo em desenvolvimento.

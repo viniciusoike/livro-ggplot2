@@ -1,8 +1,8 @@
-# ggplot2: do básico aos gráficos detalhados
+# Gráficos profissionais com ggplot2
 
-Este repositório guarda o livro de ggplot2 da EKIO Academy, em português, para quem usa R e quer fazer bons gráficos.
+Este repositório guarda o livro de ggplot2 da EKIO Academy, em português, para quem já programa em R e quer chegar a gráficos prontos para o trabalho.
 
-**Em desenvolvimento.** Só os capítulos de dispersão e colunas estão escritos, e os demais ainda são esboços. A estrutura em `_drafts/estrutura.md` é provisória e será revista.
+**Em desenvolvimento.** Só o capítulo de colunas segue a estrutura nova, descrita em `_drafts/estrutura.md`. O capítulo de dispersão ainda será reescrito, e os demais são esboços.
 
 ## Como renderizar
 

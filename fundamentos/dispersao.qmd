@@ -40,7 +40,7 @@ ggplot(zonas_od, aes(x = renda_familiar, y = automoveis_familia)) +
 
 ## Os dados
 
-A base `zonas_od`, do pacote `dadosgg`, reúne indicadores da Pesquisa Origem e Destino, feita pelo Metrô de São Paulo. Cada linha é uma zona da pesquisa, um recorte territorial definido pelo Metrô que não coincide necessariamente com os bairros. @sec-primeiros-passos mostra como instalar os pacotes. Com eles instalados, carregamos o `ggplot2`, o `dadosgg` e o `dplyr` e usamos `glimpse()` para ver as colunas.
+A base `zonas_od`, do pacote `dadosgg`, reúne indicadores da Pesquisa Origem e Destino, feita pelo Metrô de São Paulo. Cada linha é uma zona da pesquisa, um recorte territorial definido pelo Metrô que não coincide necessariamente com os bairros. O prefácio mostra como instalar os pacotes. Com eles instalados, carregamos o `ggplot2`, o `dadosgg` e o `dplyr` e usamos `glimpse()` para ver as colunas.
 
 ```{r}
 library(ggplot2)

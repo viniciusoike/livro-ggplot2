@@ -6,8 +6,8 @@ project:
     - "!_drafts/"
 
 book:
-  title: "ggplot2: do básico aos gráficos detalhados"
-  subtitle: "Como fazer bons gráficos em R"
+  title: "Gráficos profissionais com ggplot2"
+  subtitle: "Do gráfico padrão ao gráfico pronto"
   author: "Vinicius Oike"
   site-url: "https://academy.ekio.io/livros/ggplot2/"
   repo-url: "https://github.com/viniciusoike/livro-ggplot2"
@@ -37,40 +37,43 @@ book:
     right: "[EKIO Academy](https://academy.ekio.io) · [GitHub](https://github.com/viniciusoike/livro-ggplot2)"
   chapters:
     - index.qmd
-    - primeiros-passos.qmd
+    - padrao-ao-pronto.qmd
     - part: "Fundamentos"
       chapters:
-        - fundamentos/dispersao.qmd
         - fundamentos/colunas.qmd
-        - fundamentos/histograma.qmd
         - fundamentos/linhas.qmd
-        - fundamentos/facets.qmd
+        - fundamentos/dispersao.qmd
+        - fundamentos/distribuicoes.qmd
     - part: "Comunicação"
       chapters:
         - comunicacao/escalas.qmd
         - comunicacao/cores.qmd
-        - comunicacao/destaques.qmd
+        - comunicacao/texto-anotacao.qmd
         - comunicacao/tipografia-temas.qmd
-        - comunicacao/funcoes-graficos.qmd
-    - part: "Indo além"
+        - comunicacao/tamanhos-medidas.qmd
+        - comunicacao/multiplos-composicao.qmd
+    - part: "Outros gráficos"
       chapters:
-        - indo-alem/lollipop.qmd
-        - indo-alem/areas.qmd
-        - indo-alem/calor.qmd
+        - outros-graficos/lollipop.qmd
+        - outros-graficos/areas.qmd
+        - outros-graficos/calor.qmd
     - part: "Mapas"
       chapters:
         - mapas/pontos.qmd
         - mapas/coropleticos.qmd
-    - part: "Receitas"
-      chapters:
-        - receitas/receitas.qmd
     - part: "Gráficos detalhados"
       chapters:
         - estudos-de-caso/inflacao.qmd
         - estudos-de-caso/waffle-aluguel-venda.qmd
-        - estudos-de-caso/reproducoes.qmd
+        - estudos-de-caso/pib-mundial.qmd
+        - estudos-de-caso/deslocamento-media.qmd
+        - estudos-de-caso/deslocamento-porto-alegre.qmd
+    - part: "Produção"
+      chapters:
+        - producao/tema-proprio.qmd
+        - producao/funcoes-graficos.qmd
   appendices:
-    - apendices/manipular-para-enxergar.qmd
+    - apendices/receitas.qmd
 
 lang: pt
 

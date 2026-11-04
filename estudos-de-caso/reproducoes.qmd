@@ -1,7 +1,0 @@
-# Reproduzindo gráficos da imprensa {#sec-reproducoes}
-
-::: {.callout-note}
-Capítulo em desenvolvimento.
-:::
-
-<!-- Origem: 7-themes-fonts.qmd, seção Reproduzindo gráficos (Folha de SP e Financial Times) -->

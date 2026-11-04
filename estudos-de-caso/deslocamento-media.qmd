@@ -1,0 +1,7 @@
+# A média que esconde o deslocamento {#sec-caso-deslocamento}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: ekio-viz/R/charts/20_misleading_averages.R -->

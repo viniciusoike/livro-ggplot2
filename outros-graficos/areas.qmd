@@ -1,4 +1,4 @@
-# Gráficos de área {#sec-areas}
+# Áreas e participação {#sec-areas}
 
 ::: {.callout-note}
 Capítulo em desenvolvimento.

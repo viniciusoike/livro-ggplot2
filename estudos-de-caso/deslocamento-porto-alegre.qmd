@@ -1,0 +1,7 @@
+# Viagens longas em Porto Alegre {#sec-caso-porto-alegre}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: ekio-viz/R/charts/08_long_commutes_poa.R -->

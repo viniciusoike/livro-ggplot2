@@ -1,0 +1,7 @@
+# Distribuições {#sec-distribuicoes}
+
+::: {.callout-note}
+Capítulo em desenvolvimento.
+:::
+
+<!-- Origem: 3-grafico-histograma.qmd; boxplot é novo -->
