@@ -135,14 +135,16 @@ plot_largura(0.9) + plot_largura(0.75) + plot_largura(0.5)
 
 A altura de uma coluna representa um valor, e por isso ela precisa partir do zero. Se a base muda, a proporção entre as colunas deixa de corresponder à proporção entre os valores. O `ggplot2` protege parcialmente contra esse erro. Com `scale_x_continuous(limits = c(20, NA))`, por exemplo, a coluna começa fora dos limites, e as colunas desaparecem do gráfico. Quando o intervalo que interessa está longe do zero, a saída costuma ser trocar a forma, e @sec-linhas e @sec-lollipop mostram alternativas.
 
-Mesmo com a base correta, o padrão deixa um espaço entre o zero e o início das colunas. O `ggplot2` expande cada eixo em 5% da sua amplitude, o que é útil para pontos, mas faz as colunas parecerem soltas. A função `expansion()` controla esse espaço, e `mult = c(0, 0.08)` tira a folga do início e deixa 8% no fim. Usaremos essa folga final para os rótulos na próxima seção. @sec-escalas trata da expansão em geral.
+Mesmo com a base correta, o padrão deixa um espaço entre o zero e o início das colunas. Por padrão, o `ggplot2` acrescenta a cada extremidade de um eixo contínuo 5% da amplitude da escala, que aqui vai de zero ao maior valor. Essa folga é útil para pontos, mas faz as colunas parecerem soltas. A função `expansion()` controla esse espaço, e `mult = c(0, 0.08)` tira a folga do início e deixa 8% no fim. Usaremos essa folga final para os rótulos na próxima seção. Guardamos a escala em um objeto, que pode ser somado a qualquer gráfico. @sec-escalas trata da expansão em geral.
 
 ```{r}
 #| label: colunas-expansao
 #| fig-alt: "Gráfico de colunas horizontais em que as colunas começam exatamente na borda esquerda do painel, junto aos nomes das regiões."
+eixo_valores <- scale_x_continuous(expand = expansion(mult = c(0, 0.08)))
+
 base +
   geom_col(width = 0.75) +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.08)))
+  eixo_valores
 ```
 
 ## Rótulos diretos
@@ -153,21 +155,23 @@ O primeiro é o alinhamento. Com `hjust = 0`, o texto começa no fim da coluna, 
 
 O segundo é a unidade do tamanho. Em `geom_text()`, `size` usa milímetros por padrão, enquanto os tamanhos do tema usam pontos. Com `size.unit = "pt"`, os dois falam a mesma língua, e o rótulo pode acompanhar o texto do eixo. @sec-tamanhos explica essas unidades em detalhe.
 
-O terceiro é a precisão. A função `round()` remove casas decimais que não ajudam a comparar as regiões. Em rótulos com decimais, precisamos também da vírgula brasileira, que aparece em @sec-escalas.
+O terceiro é a precisão. A função `round()` remove casas decimais que não ajudam a comparar as regiões. Em rótulos com decimais, precisamos também da vírgula brasileira, que aparece em @sec-escalas. Assim como a escala, a camada de rótulos fica guardada em um objeto.
 
 ```{r}
 #| label: colunas-rotulos
 #| fig-alt: "Gráfico de colunas horizontais com o valor escrito logo depois do fim de cada coluna, de 176 na região Centro a 25 na região Leste II."
+rotulos <- geom_text(
+  aes(label = round(empregos_100)),
+  hjust = 0,
+  nudge_x = 2,
+  size = 10,
+  size.unit = "pt"
+)
+
 base +
   geom_col(width = 0.75) +
-  geom_text(
-    aes(label = round(empregos_100)),
-    hjust = 0,
-    nudge_x = 2,
-    size = 10,
-    size.unit = "pt"
-  ) +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.08)))
+  rotulos +
+  eixo_valores
 ```
 
 ## Destacar uma coluna
@@ -179,14 +183,8 @@ Todas as colunas têm a mesma cor, então nada aponta para a mensagem do gráfic
 #| fig-alt: "Gráfico de colunas horizontais com rótulos, em que a coluna da região Centro está em vermelho e as demais estão em cinza, sem legenda."
 com_destaque <- base +
   geom_col(aes(fill = regiao == "Centro"), width = 0.75) +
-  geom_text(
-    aes(label = round(empregos_100)),
-    hjust = 0,
-    nudge_x = 2,
-    size = 10,
-    size.unit = "pt"
-  ) +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.08))) +
+  rotulos +
+  eixo_valores +
   scale_fill_manual(
     values = c("TRUE" = "#C8102E", "FALSE" = "gray60"),
     guide = "none"
@@ -199,7 +197,7 @@ com_destaque
 
 O último passo retira o que sobrou e alinha os textos. Um título que afirma o resultado diz ao leitor o que procurar, e os nomes das regiões dispensam títulos nos eixos. No tema, retiramos a grade e os números do eixo horizontal, já repetidos nos rótulos, e igualamos o tamanho dos nomes das regiões ao dos rótulos.
 
-Em gráficos horizontais, vale olhar também para a margem esquerda. O `ggplot2` alinha o título ao painel, que começa depois dos nomes das categorias. Com `plot.title.position = "plot"`, o título, o subtítulo e os nomes passam a partir da mesma margem. Fazemos o mesmo com a fonte, usando `plot.caption.position` e `hjust = 0`. @sec-tipografia-temas trata dos elementos do tema.
+Em gráficos horizontais, vale olhar também para a margem esquerda. O `ggplot2` alinha o título ao painel, que começa depois dos nomes das categorias. Com `plot.title.position = "plot"`, o título e o subtítulo passam a começar na margem esquerda do gráfico inteiro. Fazemos o mesmo com a fonte, usando `plot.caption.position` e `hjust = 0`. @sec-tipografia-temas trata dos elementos do tema.
 
 ```{r}
 #| label: colunas-tema
