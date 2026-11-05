@@ -55,13 +55,15 @@ ggplot(renda, aes(x = renda_per_capita, y = regiao)) +
     caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino, 2017."
   ) +
   theme_minimal() +
-  theme(
-    axis.text.y = element_text(size = 10),
-    panel.grid.major.y = element_blank(),
-    panel.grid.minor = element_blank(),
-    plot.title.position = "plot",
-    plot.caption.position = "plot",
-    plot.caption = element_text(hjust = 0)
+  theme_sub_axis_y(text = element_text(size = 10)) +
+  theme_sub_panel(
+    grid.major.y = element_blank(),
+    grid.minor = element_blank()
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
   )
 ```
 
@@ -111,7 +113,7 @@ plot_faixa <- function(valor) {
   plot <- base +
     geom_histogram(binwidth = valor, boundary = 0) +
     labs(title = paste("binwidth =", valor), x = NULL, y = NULL) +
-    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+    theme_sub_axis_y(text = element_blank(), ticks = element_blank())
   return(plot)
 }
 
@@ -173,7 +175,7 @@ plot_adjust <- function(valor) {
   plot <- base +
     geom_density(adjust = valor) +
     labs(title = paste("adjust =", valor), x = NULL, y = NULL) +
-    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+    theme_sub_axis_y(text = element_blank(), ticks = element_blank())
   return(plot)
 }
 
@@ -210,10 +212,10 @@ base +
   scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
   labs(x = "Renda média por pessoa (R$ por mês)", y = NULL) +
   theme_minimal() +
-  theme(
-    axis.text.y = element_blank(),
-    panel.grid.major.y = element_blank(),
-    panel.grid.minor = element_blank()
+  theme_sub_axis_y(text = element_blank()) +
+  theme_sub_panel(
+    grid.major.y = element_blank(),
+    grid.minor = element_blank()
   )
 ```
 
@@ -294,13 +296,15 @@ com_destaque +
     caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino, 2017."
   ) +
   theme_minimal() +
-  theme(
-    axis.text.y = element_text(size = 10),
-    panel.grid.major.y = element_blank(),
-    panel.grid.minor = element_blank(),
-    plot.title.position = "plot",
-    plot.caption.position = "plot",
-    plot.caption = element_text(hjust = 0)
+  theme_sub_axis_y(text = element_text(size = 10)) +
+  theme_sub_panel(
+    grid.major.y = element_blank(),
+    grid.minor = element_blank()
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
   )
 ```
 

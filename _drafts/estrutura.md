@@ -15,7 +15,7 @@ O livro ensina as decisões e os detalhes que transformam um gráfico padrão em
 | Comunicação | Escalas | Quebras, limites, `expansion()`, transformações, datas, números em formato brasileiro |
 | Comunicação | Cores | Paletas discretas, contínuas e divergentes, cinza para contexto, legenda ou rótulo direto |
 | Comunicação | Texto e anotação | Títulos que afirmam o resultado, `geom_text()`, rótulos sem sobreposição, linhas e faixas de referência |
-| Comunicação | Tipografia e temas | Fontes, hierarquia do texto, `theme()`, `ink`, `paper`, `accent` |
+| Comunicação | Tipografia e temas | Fontes, hierarquia do texto, `theme()` e `theme_sub_*()`, `ink`, `paper`, `accent` |
 | Comunicação | Tamanhos e medidas | `base_size`, pontos e milímetros, `linewidth`, margens, dimensões em `ggsave()` |
 | Comunicação | Pequenos múltiplos e composição | `facet_wrap()`, `facet_grid()`, escalas livres, `patchwork`, legendas e títulos compartilhados |
 | Outros gráficos | Lollipop e dumbbell | Segmentos e ordenação em dados longos |

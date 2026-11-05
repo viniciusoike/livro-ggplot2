@@ -20,3 +20,21 @@ test_that("R stops without a UTF-8 locale", {
 test_that("R starts with a UTF-8 locale", {
   expect_equal(rscript_status("en_US.UTF-8"), 0)
 })
+
+test_that("the stated minimum matches the guard", {
+  guard <- readLines(here::here(".Rprofile"))
+  minimum <- stringr::str_match(
+    guard,
+    'packageVersion\\("ggplot2"\\) < "([0-9.]+)"'
+  )[, 2]
+  minimum <- minimum[!is.na(minimum)]
+  expect_length(minimum, 1)
+
+  stated <- paste0("`ggplot2` ", minimum, " ou mais recente")
+  for (file in c("index.qmd", "README.md")) {
+    text <- readLines(here::here(file))
+    expect_true(any(grepl(stated, text, fixed = TRUE)), info = file)
+  }
+  message <- paste0("ggplot2 >= ", minimum, ".")
+  expect_true(any(grepl(message, guard, fixed = TRUE)))
+})

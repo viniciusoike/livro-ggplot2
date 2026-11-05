@@ -24,7 +24,12 @@ O gráfico de dispersão mostra como duas variáveis numéricas se relacionam e 
 #| fig-cap: "Os automóveis por família crescem com a renda, mas quase todas as zonas da região Centro ficam abaixo da tendência."
 #| fig-alt: "Gráfico de dispersão entre a renda familiar média e os automóveis por família nas zonas de São Paulo. Os pontos sobem da esquerda para a direita, acompanhando uma reta de tendência. Os pontos da região Centro, em vermelho, ficam quase todos abaixo da reta. Três deles têm rótulo: Ladeira da Memória, Praça João Mendes e República."
 ggplot(zonas, aes(x = renda_familiar, y = automoveis_familia)) +
-  geom_point(aes(fill = centro_regiao), shape = 21, color = "white", size = 2.5) +
+  geom_point(
+    aes(fill = centro_regiao),
+    shape = 21,
+    color = "white",
+    size = 2.5
+  ) +
   geom_smooth(
     method = "lm",
     formula = y ~ x,
@@ -58,11 +63,11 @@ ggplot(zonas, aes(x = renda_familiar, y = automoveis_familia)) +
     caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino, 2017."
   ) +
   theme_minimal() +
-  theme(
-    panel.grid.minor = element_blank(),
-    plot.title.position = "plot",
-    plot.caption.position = "plot",
-    plot.caption = element_text(hjust = 0)
+  theme_sub_panel(grid.minor = element_blank()) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
   )
 ```
 
@@ -118,7 +123,7 @@ plot_pontos <- function(camada, titulo) {
   plot <- base +
     camada +
     labs(title = titulo, x = NULL, y = NULL) +
-    theme(axis.text = element_blank(), axis.ticks = element_blank())
+    theme_sub_axis(text = element_blank(), ticks = element_blank())
   return(plot)
 }
 
@@ -162,7 +167,7 @@ base +
     labels = scales::label_number(big.mark = ".", decimal.mark = ",")
   ) +
   labs(size = "População") +
-  theme(legend.position = "top")
+  theme_sub_legend(position = "top")
 ```
 
 O ganho vem com um custo, já que os pontos grandes cobrem os pequenos e aumentam a sobreposição. Como a população não participa da nossa pergunta, não levamos essa camada adiante.
@@ -181,7 +186,7 @@ base +
     labels = c("TRUE" = "Região Centro", "FALSE" = "Demais regiões")
   ) +
   labs(shape = NULL) +
-  theme(legend.position = "top")
+  theme_sub_legend(position = "top")
 ```
 
 Havendo cor disponível, preferimos a cor, que se destaca mais e não exige que o leitor compare pequenas formas.
@@ -300,11 +305,11 @@ com_rotulos +
     caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino, 2017."
   ) +
   theme_minimal() +
-  theme(
-    panel.grid.minor = element_blank(),
-    plot.title.position = "plot",
-    plot.caption.position = "plot",
-    plot.caption = element_text(hjust = 0)
+  theme_sub_panel(grid.minor = element_blank()) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
   )
 ```
 

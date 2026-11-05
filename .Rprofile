@@ -5,10 +5,12 @@ if (!isTRUE(l10n_info()[["UTF-8"]])) {
     call. = FALSE
   )
 }
-# Render fails on ggplot2 older than 4.0.0 and on any deprecated call.
+# Render fails on ggplot2 older than 4.0.1 and on any deprecated call.
+# 4.0.1 fixed stat_bin() ignoring boundary with bins, which a reader may combine
+# with what Distribuições teaches.
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  if (utils::packageVersion("ggplot2") < "4.0.0") {
-    stop("Este livro exige ggplot2 >= 4.0.0.", call. = FALSE)
+  if (utils::packageVersion("ggplot2") < "4.0.1") {
+    stop("Este livro exige ggplot2 >= 4.0.1.", call. = FALSE)
   }
 }
 options(lifecycle_verbosity = "error")

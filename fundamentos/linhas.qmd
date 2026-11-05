@@ -59,12 +59,14 @@ ggplot(indice, aes(x = data, y = indice, color = classe, linewidth = classe)) +
     caption = "Fonte: Banco Central do Brasil."
   ) +
   theme_minimal() +
-  theme(
-    panel.grid.major.x = element_blank(),
-    panel.grid.minor = element_blank(),
-    plot.title.position = "plot",
-    plot.caption.position = "plot",
-    plot.caption = element_text(hjust = 0)
+  theme_sub_panel(
+    grid.major.x = element_blank(),
+    grid.minor = element_blank()
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
   )
 ```
 
@@ -160,7 +162,10 @@ padrao <- ggplot(residencial_12m, aes(x = data, y = consumo_12m)) +
   geom_line() +
   labs(title = "Eixo definido pelos dados", x = NULL, y = "TWh")
 
-padrao + (padrao + expand_limits(y = 0) + labs(title = "Eixo a partir do zero"))
+padrao +
+  (padrao +
+    scale_y_continuous(limits = ~ range(.x, 0)) +
+    labs(title = "Eixo a partir do zero"))
 ```
 
 Três séries em níveis diferentes criam outro problema. A indústria consome quase o dobro do comércio, de modo que uma mesma alta percentual produz uma inclinação maior na linha da indústria. Para comparar o crescimento, dividimos cada série pelo seu primeiro valor e multiplicamos por 100. Agora todas partem de 100, e basta subtrair 100 do índice para obter a alta acumulada em porcentagem. Como o eixo perde a referência do zero, somamos uma linha em 100, desenhada antes das séries para ficar atrás delas.
@@ -196,7 +201,7 @@ plot_espessura <- function(valor) {
   plot <- ggplot(residencial_12m, aes(x = data, y = consumo_12m)) +
     geom_line(linewidth = valor) +
     labs(title = paste("linewidth =", valor), x = NULL, y = NULL) +
-    theme(axis.text = element_blank())
+    theme_sub_axis(text = element_blank())
   return(plot)
 }
 
@@ -283,12 +288,14 @@ com_rotulos +
     caption = "Fonte: Banco Central do Brasil."
   ) +
   theme_minimal() +
-  theme(
-    panel.grid.major.x = element_blank(),
-    panel.grid.minor = element_blank(),
-    plot.title.position = "plot",
-    plot.caption.position = "plot",
-    plot.caption = element_text(hjust = 0)
+  theme_sub_panel(
+    grid.major.x = element_blank(),
+    grid.minor = element_blank()
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
   )
 ```
 
@@ -296,7 +303,7 @@ com_rotulos +
 
 O tracejado é uma alternativa à cor quando o gráfico será impresso em preto e branco. Ele também tem um significado convencional, porque os leitores tendem a entender uma linha tracejada como projeção ou referência. Fora desses casos, a cor costuma funcionar melhor, já que o tracejado se confunde com os movimentos de uma série irregular.
 
-Mapeamos a classe em `linetype` e escolhemos os padrões com `scale_linetype_manual()`. A legenda precisa de um cuidado extra, porque a chave padrão é curta demais para mostrar um padrão inteiro. Com `legend.key.width`, alargamos a chave até que os tipos de linha fiquem reconhecíveis.
+Mapeamos a classe em `linetype` e escolhemos os padrões com `scale_linetype_manual()`. A legenda precisa de um cuidado extra, porque a chave padrão é curta demais para mostrar um padrão inteiro. Com `key.width`, em `theme_sub_legend()`, alargamos a chave até que os tipos de linha fiquem reconhecíveis.
 
 ```{r}
 #| label: linhas-tracejadas
@@ -313,10 +320,10 @@ ggplot(indice, aes(x = data, y = indice, linetype = classe)) +
   ) +
   labs(x = NULL, y = NULL, linetype = NULL) +
   theme_minimal() +
-  theme(
-    legend.position = "top",
-    legend.justification = "left",
-    legend.key.width = unit(1.5, "cm")
+  theme_sub_legend(
+    position = "top",
+    justification = "left",
+    key.width = unit(1.5, "cm")
   )
 ```
 

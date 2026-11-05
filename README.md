@@ -6,7 +6,7 @@ Este repositório guarda o livro de ggplot2 da EKIO Academy, em português, para
 
 ## Como renderizar
 
-O livro usa o `ggplot2` 4.0.0 ou mais recente e os dados do pacote [`dadosgg`](https://github.com/viniciusoike/dadosgg).
+O livro usa o `ggplot2` 4.0.1 ou mais recente e os dados do pacote [`dadosgg`](https://github.com/viniciusoike/dadosgg).
 
 ```bash
 quarto preview

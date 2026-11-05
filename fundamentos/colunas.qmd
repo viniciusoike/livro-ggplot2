@@ -48,13 +48,13 @@ regioes |>
     caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino."
   ) +
   theme_minimal() +
-  theme(
-    panel.grid = element_blank(),
-    axis.text.x = element_blank(),
-    axis.text.y = element_text(size = 10),
-    plot.title.position = "plot",
-    plot.caption.position = "plot",
-    plot.caption = element_text(hjust = 0)
+  theme_sub_panel(grid = element_blank()) +
+  theme_sub_axis_x(text = element_blank()) +
+  theme_sub_axis_y(text = element_text(size = 10)) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
   )
 ```
 
@@ -124,7 +124,7 @@ plot_largura <- function(valor) {
   plot <- base +
     geom_col(width = valor) +
     labs(title = paste("width =", valor), x = NULL, y = NULL) +
-    theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
+    theme_sub_axis_x(text = element_blank(), ticks = element_blank())
   return(plot)
 }
 
@@ -197,7 +197,9 @@ com_destaque
 
 O último passo retira o que sobrou e alinha os textos. Um título que afirma o resultado diz ao leitor o que procurar, e os nomes das regiões dispensam títulos nos eixos. No tema, retiramos a grade e os números do eixo horizontal, já repetidos nos rótulos, e igualamos o tamanho dos nomes das regiões ao dos rótulos.
 
-Em gráficos horizontais, vale olhar também para a margem esquerda. O `ggplot2` alinha o título ao painel, que começa depois dos nomes das categorias. Com `plot.title.position = "plot"`, o título e o subtítulo passam a começar na margem esquerda do gráfico inteiro. Fazemos o mesmo com a fonte, usando `plot.caption.position` e `hjust = 0`. @sec-tipografia-temas trata dos elementos do tema.
+Em gráficos horizontais, vale olhar também para a margem esquerda. O `ggplot2` alinha o título ao painel, que começa depois dos nomes das categorias. Com `theme_sub_plot(title.position = "plot")`, o título e o subtítulo passam a começar na margem esquerda do gráfico inteiro. Fazemos o mesmo com a fonte, usando `caption.position` e `hjust = 0`.
+
+Esses ajustes usam as funções `theme_sub_*()`, que o `ggplot2` 4.0 criou para reunir os elementos de cada parte do gráfico. Usamos `theme_sub_panel()` para o painel, `theme_sub_axis_x()` e `theme_sub_axis_y()` para os eixos e `theme_sub_plot()` para os textos em volta do painel. Cada argumento é o nome do elemento sem a parte que a função já indica. Assim, `theme_sub_plot(title.position = "plot")` equivale a `theme(plot.title.position = "plot")`, e `theme_sub_axis_x(text = element_blank())` equivale a `theme(axis.text.x = element_blank())`. Seguimos essa forma no resto do livro, porque ela agrupa os ajustes de cada parte. O que não pertence a uma parte, como `text`, continua em `theme()`. @sec-tipografia-temas trata dos elementos do tema.
 
 ```{r}
 #| label: colunas-tema
@@ -212,13 +214,13 @@ com_destaque +
     caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino."
   ) +
   theme_minimal() +
-  theme(
-    panel.grid = element_blank(),
-    axis.text.x = element_blank(),
-    axis.text.y = element_text(size = 10),
-    plot.title.position = "plot",
-    plot.caption.position = "plot",
-    plot.caption = element_text(hjust = 0)
+  theme_sub_panel(grid = element_blank()) +
+  theme_sub_axis_x(text = element_blank()) +
+  theme_sub_axis_y(text = element_text(size = 10)) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
   )
 ```
 
@@ -239,14 +241,11 @@ grafico <- ggplot(areas, aes(x = empregos_mil, y = regiao, fill = area)) +
   scale_fill_manual(values = c("#C8102E", "gray60")) +
   labs(x = "Empregos (mil)", y = NULL, fill = NULL) +
   theme_minimal() +
-  theme(
-    legend.position = "top",
-    legend.justification = "left",
-    plot.title.position = "plot"
-  )
+  theme_sub_legend(position = "top", justification = "left") +
+  theme_sub_plot(title.position = "plot")
 
 eixo_mil <- scale_x_continuous(
-  labels = scales::label_number(big.mark = "."),
+  labels = scales::label_number(big.mark = ".", decimal.mark = ","),
   expand = expansion(mult = c(0, 0.02))
 )
 ```

@@ -10,7 +10,7 @@
 - O livro é para ser lido em sequência, e cada conceito tem um único capítulo dono. Os posts do blog (`restateinsight/posts/tutorial-ggplot2`) servem de fonte de exemplos, e a maior parte dos detalhes é texto novo.
 - Os dados ficam no pacote `dadosgg`, com fonte documentada e script em `data-raw/`.
 - O livro completo fica na EKIO Academy, e o blog aponta para capítulos específicos. Os posts continuam no ar, com um aviso.
-- Código compatível com `ggplot2` >= 4.0.0, verificado pelo `.Rprofile` e por `tests/checar-idiomas.R`.
+- Código compatível com `ggplot2` >= 4.0.1, verificado pelo `.Rprofile` e por `tests/checar-idiomas.R`.
 
 ## Publicação
 
@@ -60,13 +60,13 @@ Reproduções de gráficos da imprensa ficam fora do livro e podem virar outro l
 
 ## Lista para a migração dos capítulos
 
-Rode `Rscript tests/checar-idiomas.R ~/GitHub/restateinsight/posts/tutorial-ggplot2` para a lista por arquivo e linha. Os pontos abaixo pedem decisão editorial e não aparecem todos na verificação. A estrutura de cada capítulo segue `_drafts/estrutura.md`.
+Rode `Rscript tests/checar-idiomas.R ~/GitHub/restateinsight/posts/tutorial-ggplot2 2>&1 | grep -v "convenção do livro"` para a lista por arquivo e linha, sem as ocorrências de `theme()` que a migração troca de qualquer forma. Os pontos abaixo pedem decisão editorial e não aparecem todos na verificação. A estrutura de cada capítulo segue `_drafts/estrutura.md`.
 
 - `4-grafico-de-linha.qmd:209`: corrigir `linewith` para `linewidth`.
 - `6-scales-labels.qmd:405`: trocar `trans` por `transform`.
 - `6-scales-labels.qmd:390`: distinguir log natural de log na base 10.
-- `6-scales-labels.qmd:605`, `609`, `629`, `632`: ensinar a personalização com `guide_legend(theme = theme(...))`.
-- `7-themes-fonts.qmd:724`, `887`: usar `legend.position = "inside"` e `legend.position.inside`.
+- `6-scales-labels.qmd:605`, `609`, `629`, `632`: ensinar a personalização com `guide_legend(theme = theme_sub_legend(...))`.
+- `7-themes-fonts.qmd:724`, `887`: usar `theme_sub_legend(position = "inside", position.inside = ...)`.
 - `12-2-mapas.qmd`: trocar `lwd` por `linewidth`.
 - `12-4-mapas.qmd:143`, `176`: trocar `..level..` por `after_stat(level)` quando este capítulo entrar no livro.
 - `coord_flip()`: trocar os mapeamentos de `x` e `y`, quando equivalente.

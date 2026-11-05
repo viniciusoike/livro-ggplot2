@@ -20,4 +20,4 @@ install.packages(c(
 pak::pak("viniciusoike/dadosgg")
 ```
 
-O livro usa o `ggplot2` 4.0.0 ou mais recente. Para conferir a versão instalada, rode `packageVersion("ggplot2")`.
+O livro usa o `ggplot2` 4.0.1 ou mais recente e foi testado na versão 4.0.3. Para conferir a versão instalada, rode `packageVersion("ggplot2")`.

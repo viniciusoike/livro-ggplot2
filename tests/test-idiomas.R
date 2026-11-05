@@ -21,11 +21,39 @@ test_that("old arguments are found inside the right function", {
   expect_match(rules_in("guide_legend(title.position = 'top')"), "guide")
   expect_match(rules_in("guide_legend(label.position = 'left')"), "guide")
   expect_match(rules_in("guide_colourbar(barwidth = 10)"), "guide")
-  expect_match(rules_in("theme(legend.title.align = 0.5)"), "hjust")
+  expect_match(rules_in("theme_sub_legend(title.align = 0.5)"), "hjust")
+  expect_match(rules_in("theme_sub_legend(text.align = 0.5)"), "hjust")
   expect_match(rules_in("geom_label(label.size = 1)"), "linewidth")
   expect_match(rules_in("geom_violin(draw_quantiles = 0.5)"), "quantile")
   expect_match(rules_in("stat_summary(fun.y = mean)"), "fun")
   expect_match(rules_in("facet_wrap(~x, switch = 'x')"), "strip.position")
+  expect_match(rules_in("facet_wrap(~x, as.table = FALSE)"), "dir")
+  expect_match(rules_in("coord_radial(direction = -1)"), "reverse")
+  expect_match(rules_in("scale_colour_continuous(type = 'viridis')"), "palette")
+  expect_match(rules_in("scale_fill_discrete(type = c('red'))"), "palette")
+  expect_match(
+    rules_in("options(ggplot2.discrete.colour = c('red'))"),
+    "palette"
+  )
+})
+
+test_that("type and palette options are flagged only where palette replaces them", {
+  expect_match(rules_in("scale_color_continuous(type = 'viridis')"), "palette")
+  expect_match(rules_in("scale_fill_binned(type = 'viridis')"), "palette")
+  expect_match(
+    rules_in("options(ggplot2.continuous.fill = 'viridis')"),
+    "palette"
+  )
+  expect_length(rules_in("scale_colour_brewer(type = 'qual')"), 0)
+  expect_length(rules_in("options(ggplot2.ordinal.colour = 'viridis')"), 0)
+  expect_length(rules_in("facet_grid(a ~ b, as.table = FALSE)"), 0)
+  expect_match(rules_in("guide_legend(keywidth = 1)"), "guide")
+})
+
+test_that("fatten points to the replacement of each geom", {
+  expect_match(rules_in("geom_boxplot(fatten = 2)"), "median.linewidth")
+  expect_match(rules_in("geom_crossbar(fatten = 2)"), "middle.linewidth")
+  expect_match(rules_in("geom_pointrange(fatten = 2)"), "size")
 })
 
 test_that("current arguments pass", {
@@ -35,17 +63,23 @@ test_that("current arguments pass", {
   expect_length(rules_in("element_text(size = 12)"), 0)
   expect_length(rules_in("scale_x_continuous(transform = 'log10')"), 0)
   expect_length(
-    rules_in("guide_legend(theme = theme(legend.title.position = 'top'))"),
+    rules_in(
+      "guide_legend(theme = theme_sub_legend(title.position = 'top'))"
+    ),
     0
   )
   expect_length(rules_in("guide_legend(override.aes = list(size = 3))"), 0)
   expect_length(
     rules_in(
-      "theme(legend.position = 'inside', legend.position.inside = c(0.1, 0.9))"
+      "theme_sub_legend(position = 'inside', position.inside = c(0.1, 0.9))"
     ),
     0
   )
-  expect_length(rules_in("theme(legend.position = 'bottom')"), 0)
+  expect_length(rules_in("theme_sub_legend(position = 'bottom')"), 0)
+  expect_length(rules_in("scale_colour_continuous(palette = 'viridis')"), 0)
+  expect_length(rules_in("facet_wrap(~x, dir = 'lt')"), 0)
+  expect_length(rules_in("coord_radial(reverse = 'theta')"), 0)
+  expect_length(rules_in("geom_boxplot(median.linewidth = 1)"), 0)
   expect_length(rules_in("margin(10, 10, 10, 10)"), 0)
   expect_length(rules_in("margin_auto(10)"), 0)
   expect_length(rules_in("guides(colour = 'none')"), 0)
@@ -58,7 +92,9 @@ test_that("the check reads calls across lines, pipes and namespaces", {
   expect_match(rules_in("ggplot2::geom_line(size = 1)"), "linewidth")
   expect_match(rules_in("dados |> scale_x_log10(trans = 'log2')"), "transform")
   expect_match(
-    rules_in("p + theme(\n  axis.line = element_line(\n    size = 1\n  )\n)"),
+    rules_in(
+      "p + theme_sub_axis(\n  line = element_line(\n    size = 1\n  )\n)"
+    ),
     "linewidth"
   )
 })
@@ -71,12 +107,21 @@ test_that("size mapped in aes() is flagged only inside a line geom", {
 
 test_that("old values are found", {
   expect_match(
-    rules_in("theme(legend.position = c(0.1, 0.9))"),
-    "legend.position.inside"
+    rules_in("theme_sub_legend(position = c(0.1, 0.9))"),
+    "position.inside"
   )
   expect_match(rules_in("guides(colour = FALSE)"), "none")
   expect_match(rules_in("margin(rep(10, 4))"), "margin_auto")
   expect_match(rules_in("margin(c(1, 2, 3, 4))"), "margin_auto")
+})
+
+test_that("size in points divided by .pt is found in native text geoms", {
+  expect_match(rules_in("geom_text(size = 10 / .pt)"), "size.unit")
+  expect_match(rules_in("geom_label(size = 10 / .pt)"), "size.unit")
+  expect_match(rules_in("annotate('text', size = 10 / .pt)"), "size.unit")
+  expect_length(rules_in("geom_text(size = x.pt)"), 0)
+  expect_length(rules_in("geom_text(size = 10, size.unit = 'pt')"), 0)
+  expect_length(rules_in("ggrepel::geom_text_repel(size = 10 / .pt)"), 0)
 })
 
 test_that("old and superseded functions are found", {
@@ -92,6 +137,15 @@ test_that("old and superseded functions are found", {
     "theme_set(theme_bw())",
     "theme_update(a = 1)",
     "last_plot()",
+    "layer_grob(p)",
+    "layer_scales(p)",
+    "expand_limits(y = 0)",
+    "coord_polar()",
+    "coord_map()",
+    "annotation_logticks()",
+    "xlab('a')",
+    "ylab('a')",
+    "ggtitle('a')",
     "aes(y = stat(count))"
   )) {
     expect_length(rules_in(old), 1)
@@ -100,7 +154,82 @@ test_that("old and superseded functions are found", {
   expect_length(rules_in("aes(y = after_stat(count))"), 0)
   expect_length(rules_in("set_theme(theme_bw())"), 0)
   expect_length(rules_in("coord_transform()"), 0)
+  expect_length(rules_in("get_layer_grob(p)"), 0)
+  expect_length(rules_in("get_panel_scales(p)"), 0)
+  expect_length(rules_in("scale_y_continuous(limits = ~ range(.x, 0))"), 0)
+  expect_length(rules_in("labs(x = 'a', title = 'b')"), 0)
   expect_length(rules_in("theme_bw() %+replace% theme()"), 0)
+})
+
+# Book conventions -------------------------------------------------------------
+
+test_that("flat theme elements are flagged as a book convention", {
+  for (flat in c(
+    "theme(axis.text.x = element_blank())",
+    "theme(legend.position = 'top')",
+    "theme(panel.grid = element_blank())",
+    "theme(plot.title.position = 'plot')",
+    "theme(strip.text = element_text())",
+    "guide_legend(theme = theme(legend.title.position = 'top'))"
+  )) {
+    expect_match(rules_in(flat), "convenção do livro")
+  }
+  expect_match(
+    rules_in("theme(axis.text.x = element_blank())"),
+    "theme_sub_axis"
+  )
+  expect_match(
+    rules_in("theme(plot.title.position = 'plot')"),
+    "theme_sub_plot"
+  )
+  expect_equal(
+    check_code("p +\n  theme(\n    panel.grid = element_blank()\n  )")$line,
+    3
+  )
+})
+
+test_that("old flat elements report the old name and the convention", {
+  found <- rules_in("theme(legend.title.align = 0.5)")
+  expect_match(found, "hjust", all = FALSE)
+  expect_match(found, "convenção do livro", all = FALSE)
+  expect_match(
+    rules_in("theme(strip.placement = 'outside')"),
+    "convenção do livro"
+  )
+  expect_length(
+    rules_in(
+      "theme_sub_legend(position = 'inside', position.inside = c(0, 1))"
+    ),
+    0
+  )
+  found <- rules_in("theme(legend.position.inside = c(0.1, 0.9))")
+  expect_false(any(grepl("posição numérica", found)))
+  found <- rules_in("theme(legend.position = c(0.1, 0.9))")
+  expect_match(found, "position.inside", all = FALSE)
+  expect_match(found, "convenção do livro", all = FALSE)
+})
+
+test_that("settings without a subtheme stay in theme()", {
+  for (root in c(
+    "theme()",
+    "theme(text = element_text(size = 12))",
+    "theme(geom = element_geom(ink = 'red'))",
+    "theme(palette.colour.discrete = c('red'))",
+    "theme(aspect.ratio = 1)",
+    "theme(spacing = unit(1, 'cm'))",
+    "theme(margins = margin_auto(1))",
+    "theme(axis.text.r = element_blank())",
+    "theme(axis.line.theta = element_blank())",
+    "theme(strip.placement.x = 'outside')"
+  )) {
+    expect_length(rules_in(root), 0)
+  }
+})
+
+test_that("subtheme calls pass", {
+  expect_length(rules_in("theme_sub_axis_x(text = element_blank())"), 0)
+  expect_length(rules_in("theme_sub_panel(grid = element_blank())"), 0)
+  expect_length(rules_in("theme_sub_plot(title.position = 'plot')"), 0)
 })
 
 # Tidyverse --------------------------------------------------------------------

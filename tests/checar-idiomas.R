@@ -1,4 +1,5 @@
-# Flag code replaced in ggplot2 >= 4.0.0, base R and downloads in executed chunks.
+# Flag code replaced in ggplot2 >= 4.0.0, flat theme() elements (a book convention),
+# base R and downloads in executed chunks.
 # Reads chunks with eval: false too, which the render never runs.
 # Takes one directory: Rscript tests/checar-idiomas.R [dir]. Exits 1 on findings.
 
