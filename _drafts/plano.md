@@ -60,7 +60,7 @@ Reproduções de gráficos da imprensa ficam fora do livro e podem virar outro l
 
 ## Lista para a migração dos capítulos
 
-Rode `Rscript tests/checar-idiomas.R ~/GitHub/restateinsight/posts/tutorial-ggplot2 2>&1 | grep -v "convenção do livro"` para a lista por arquivo e linha, sem as ocorrências de `theme()` que a migração troca de qualquer forma. Os pontos abaixo pedem decisão editorial e não aparecem todos na verificação. A estrutura de cada capítulo segue `_drafts/estrutura.md`.
+Rode `Rscript tests/checar-idiomas.R ~/GitHub/restateinsight/posts/tutorial-ggplot2 --sem-convencoes` para a lista por arquivo e linha, sem as ocorrências de `theme()` que a migração troca de qualquer forma. Os pontos abaixo pedem decisão editorial e não aparecem todos na verificação. A estrutura de cada capítulo segue `_drafts/estrutura.md`.
 
 - `4-grafico-de-linha.qmd:209`: corrigir `linewith` para `linewidth`.
 - `6-scales-labels.qmd:405`: trocar `trans` por `transform`.

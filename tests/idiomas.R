@@ -29,23 +29,23 @@ import::from(utils, getParseData, getParseText)
 .palette_options <- "^ggplot2\\.(continuous|discrete|binned)\\.(colour|fill)$"
 
 .arg_rules <- tribble(
-  ~fun                            , ~arg                              , ~rule                                                                ,
-  .linewidth_funs                 , "^size$"                          , "size: use linewidth"                                                ,
-  "^(scale_|sec_axis$|dup_axis$)" , "^trans$"                         , "trans: use transform"                                               ,
-  ".*"                            , "^lwd$"                           , "lwd: use linewidth"                                                 ,
-  ".*"                            , "^fun\\.(y|ymin|ymax)$"           , "fun.y/fun.ymin/fun.ymax: use fun, fun.min, fun.max"                 ,
-  "^guide_"                       , .old_guide_args                   , "argumento de guide_*(): use guide_*(theme = theme_sub_legend(...))" ,
-  "^theme$"                       , "^legend\\.(title|text)\\.align$" , "legend.*.align: use hjust em element_text()"                        ,
-  "^theme_sub_legend$"            , "^(title|text)\\.align$"          , "*.align: use hjust em element_text()"                               ,
-  "^geom_label$"                  , "^label\\.size$"                  , "label.size: use linewidth"                                          ,
-  "^geom_violin$"                 , "^draw_quantiles$"                , "draw_quantiles: use quantile.*"                                     ,
-  "^geom_boxplot$"                , "^fatten$"                        , "fatten: use median.linewidth"                                       ,
-  "^geom_crossbar$"               , "^fatten$"                        , "fatten: use middle.linewidth"                                       ,
-  "^geom_pointrange$"             , "^fatten$"                        , "fatten: use size"                                                   ,
-  "^facet_wrap$"                  , "^switch$"                        , "switch: use strip.position"                                         ,
-  "^facet_wrap$"                  , "^as\\.table$"                    , "as.table = FALSE: use dir = \"lb\", ou \"tr\" com colunas"          ,
-  "^coord_radial$"                , "^direction$"                     , "direction: use reverse"                                             ,
-  .colour_scale_funs              , "^type$"                          , "type: use palette com nome, vetor ou função, ou palette.* no tema"  ,
+  ~fun                            , ~arg                              , ~rule                                                                                   ,
+  .linewidth_funs                 , "^size$"                          , "size: use linewidth"                                                                   ,
+  "^(scale_|sec_axis$|dup_axis$)" , "^trans$"                         , "trans: use transform"                                                                  ,
+  ".*"                            , "^lwd$"                           , "lwd: use linewidth"                                                                    ,
+  ".*"                            , "^fun\\.(y|ymin|ymax)$"           , "fun.y/fun.ymin/fun.ymax: use fun, fun.min, fun.max"                                    ,
+  "^guide_"                       , .old_guide_args                   , "argumento de guide_*(): use guide_*(theme = theme_sub_legend(...))"                    ,
+  "^theme$"                       , "^legend\\.(title|text)\\.align$" , "legend.*.align: use hjust em element_text()"                                           ,
+  "^theme_sub_legend$"            , "^(title|text)\\.align$"          , "*.align: use hjust em element_text()"                                                  ,
+  "^geom_label$"                  , "^label\\.size$"                  , "label.size: use linewidth"                                                             ,
+  "^geom_violin$"                 , "^draw_quantiles$"                , "draw_quantiles: use quantile.*"                                                        ,
+  "^geom_boxplot$"                , "^fatten$"                        , "fatten: use median.linewidth"                                                          ,
+  "^geom_crossbar$"               , "^fatten$"                        , "fatten: use middle.linewidth"                                                          ,
+  "^geom_pointrange$"             , "^fatten$"                        , "fatten: use size"                                                                      ,
+  "^facet_wrap$"                  , "^switch$"                        , "switch: use strip.position"                                                            ,
+  "^facet_wrap$"                  , "^as\\.table$"                    , "as.table: use dir: \"lt\" (TRUE) ou \"lb\" (FALSE); com dir = \"v\", \"tl\" ou \"tr\"" ,
+  "^coord_radial$"                , "^direction$"                     , "direction: use reverse"                                                                ,
+  .colour_scale_funs              , "^type$"                          , "type: use palette com nome, vetor ou função, ou palette.* no tema"                     ,
   "^options$"                     , .palette_options                  , "opção de paleta: use palette na escala ou no tema"
 )
 
@@ -94,6 +94,8 @@ import::from(utils, getParseData, getParseText)
 # Polar axes and strip.placement.x/y have no theme_sub_*() argument.
 .subtheme_prefixes <- "^(axis|legend|panel|plot|strip)\\."
 .no_subtheme <- "\\.(r|theta)$|^strip\\.placement\\.[xy]$"
+
+.text_annotation <- "annotate\\(\\s*[\"'](text|label)[\"']|geom\\s*=\\s*[\"'](text|label)[\"']"
 
 .download_funs <- paste0(
   "^(read_(country|region|state|meso_region|micro_region|municipality|",
@@ -201,12 +203,6 @@ check_value_rules <- function(args) {
     arg == "legend.position" | (fun == "theme_sub_legend" & arg == "position"),
     str_starts(value, "c\\(")
   )
-  size_in_pt <- filter(
-    args,
-    fun %in% c("geom_text", "geom_label", "annotate"),
-    arg == "size",
-    str_detect(value, "(^|[^[:alnum:]_.])\\.pt\\b")
-  )
   guide_false <- filter(
     args,
     (fun == "guides" & value == "FALSE") |
@@ -223,11 +219,29 @@ check_value_rules <- function(args) {
     tibble(
       line = guide_false$line,
       rule = rep("guide = FALSE: use \"none\"", nrow(guide_false))
-    ),
-    tibble(
-      line = size_in_pt$line,
-      rule = rep("size com .pt: use size.unit = \"pt\"", nrow(size_in_pt))
     )
+  ))
+}
+
+# Non-text annotations have no size.unit, so only text and label annotations count.
+check_size_pt <- function(pd, args) {
+  sized <- filter(
+    args,
+    fun %in% c("geom_text", "geom_label", "annotate"),
+    arg == "size",
+    str_detect(value, "(^|[^[:alnum:]_.])\\.pt\\b")
+  )
+  is_text <- map(seq_len(nrow(sized)), function(i) {
+    if (sized$fun[[i]] != "annotate") {
+      return(TRUE)
+    }
+    call_text <- getParseText(pd, sized$call_id[[i]])
+    return(str_detect(call_text, .text_annotation))
+  })
+  flagged <- sized[as.logical(unlist(is_text)), ]
+  return(tibble(
+    line = flagged$line,
+    rule = rep("size com .pt: use size.unit = \"pt\"", nrow(flagged))
   ))
 }
 
@@ -335,6 +349,7 @@ check_code <- function(code, evaluated = TRUE) {
     check_arg_rules(args),
     check_mapped_size(pd, calls, args),
     check_value_rules(args),
+    check_size_pt(pd, args),
     check_flat_theme(args),
     check_margin(pd, calls),
     check_fun_rules(calls),

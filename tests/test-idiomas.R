@@ -50,6 +50,13 @@ test_that("type and palette options are flagged only where palette replaces them
   expect_match(rules_in("guide_legend(keywidth = 1)"), "guide")
 })
 
+test_that("as.table advice names the replacement of each value", {
+  advice <- rules_in("facet_wrap(~x, as.table = TRUE)")
+  expect_match(advice, "\"lt\"", fixed = TRUE)
+  expect_match(advice, "\"lb\"", fixed = TRUE)
+  expect_match(advice, "\"tl\"", fixed = TRUE)
+})
+
 test_that("fatten points to the replacement of each geom", {
   expect_match(rules_in("geom_boxplot(fatten = 2)"), "median.linewidth")
   expect_match(rules_in("geom_crossbar(fatten = 2)"), "middle.linewidth")
@@ -119,7 +126,13 @@ test_that("size in points divided by .pt is found in native text geoms", {
   expect_match(rules_in("geom_text(size = 10 / .pt)"), "size.unit")
   expect_match(rules_in("geom_label(size = 10 / .pt)"), "size.unit")
   expect_match(rules_in("annotate('text', size = 10 / .pt)"), "size.unit")
+  expect_match(
+    rules_in("annotate(geom = 'label', size = 10 / .pt)"),
+    "size.unit"
+  )
   expect_length(rules_in("geom_text(size = x.pt)"), 0)
+  expect_length(rules_in("annotate('point', size = 10 / .pt)"), 0)
+  expect_length(rules_in("annotate('segment', size = 10 / .pt)"), 0)
   expect_length(rules_in("geom_text(size = 10, size.unit = 'pt')"), 0)
   expect_length(rules_in("ggrepel::geom_text_repel(size = 10 / .pt)"), 0)
 })
@@ -324,4 +337,33 @@ test_that("an empty chunk and a file without code pass", {
   expect_equal(nrow(check_lines(c("```{r}", "```"))), 0)
   expect_equal(nrow(check_lines(c("# Título", "Texto."))), 0)
   expect_equal(nrow(check_lines(c("```{r}", "#| include: false", "```"))), 0)
+})
+
+# Script ------------------------------------------------------------------------
+
+checker_status <- function(...) {
+  withr::with_dir(here::here(), {
+    system2(
+      "Rscript",
+      c("tests/checar-idiomas.R", ...),
+      env = "LC_ALL=en_US.UTF-8",
+      stdout = FALSE,
+      stderr = FALSE
+    )
+  })
+}
+
+test_that("--sem-convencoes drops only the book convention findings", {
+  folder <- withr::local_tempdir()
+  flat <- file.path(folder, "a.qmd")
+  writeLines(c("```{r}", "theme(axis.text = element_blank())", "```"), flat)
+  expect_equal(checker_status(folder), 1)
+  expect_equal(checker_status(folder, "--sem-convencoes"), 0)
+  expect_equal(checker_status("--sem-convencoes", folder), 0)
+
+  writeLines(
+    c("```{r}", "theme(axis.text = element_blank())", "qplot(x)", "```"),
+    flat
+  )
+  expect_equal(checker_status(folder, "--sem-convencoes"), 1)
 })
