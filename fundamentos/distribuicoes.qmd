@@ -1,7 +1,322 @@
 # Distribuições {#sec-distribuicoes}
 
-::: {.callout-note}
-Capítulo em desenvolvimento.
-:::
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+library(forcats)
+library(patchwork)
+```
 
-<!-- Origem: 3-grafico-histograma.qmd; boxplot é novo -->
+```{r}
+#| label: setup-dados
+#| ref.label: "dados-renda"
+#| include: false
+```
+
+Uma média esconde quase tudo sobre uma variável, e por isso costumamos olhar para a distribuição inteira. Os gráficos de distribuição dependem de escolhas que o `ggplot2` faz por nós, como a largura das faixas de um histograma e a suavização de uma densidade, e essas escolhas mudam o que o leitor enxerga. Usamos como exemplo uma pergunta sobre São Paulo: quanto a renda varia entre as regiões da cidade e dentro de cada uma? A @fig-distribuicoes-final mostra que a zona típica do Centro-Oeste tem cerca de três vezes a renda da zona típica do Leste II, e que algumas regiões são muito mais heterogêneas que outras.
+
+```{r}
+#| label: fig-distribuicoes-final
+#| echo: false
+#| fig-cap: "A mediana da renda por pessoa vai de cerca de R$ 1.200 no Leste II a cerca de R$ 3.900 no Centro-Oeste."
+#| fig-alt: "Boxplots horizontais da renda média por pessoa nas zonas de São Paulo, um para cada região, ordenados pela mediana: Centro-Oeste, Centro-Sul, Centro, Leste I, Norte, Sul e Leste II. Cada zona aparece como um ponto cinza, e a mediana de cada região é uma linha vermelha. As três primeiras regiões têm caixas largas, e a região Leste II tem uma caixa estreita. A região Sul tem caixa estreita e algumas zonas bem acima das demais."
+#| fig-asp: 0.6
+ggplot(renda, aes(x = renda_per_capita, y = regiao)) +
+  geom_point(
+    position = position_jitter(width = 0, height = 0.2, seed = 42),
+    color = "gray60",
+    size = 1.5
+  ) +
+  geom_boxplot(
+    outliers = FALSE,
+    width = 0.6,
+    fill = NA,
+    box.color = "gray30",
+    whisker.color = "gray30",
+    staple.color = "gray30",
+    median.color = "#C8102E",
+    median.linewidth = 1.2,
+    staplewidth = 0.3
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, 8000, 2000),
+    labels = scales::label_number(big.mark = ".", decimal.mark = ","),
+    limits = c(0, NA),
+    expand = expansion(mult = c(0, 0.03))
+  ) +
+  labs(
+    title = "Renda por pessoa do Centro-Oeste é o triplo da do Leste II",
+    subtitle = "Cada ponto é uma zona de São Paulo, e a linha vermelha marca a mediana da região",
+    x = "Renda média por pessoa (R$ por mês)",
+    y = NULL,
+    caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino, 2017."
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.y = element_text(size = 10),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title.position = "plot",
+    plot.caption.position = "plot",
+    plot.caption = element_text(hjust = 0)
+  )
+```
+
+## Os dados
+
+Usamos novamente a base `zonas_od`, agora com a coluna `renda_per_capita`, a renda média por pessoa em cada zona, em reais por mês. Ordenamos as regiões pela mediana da renda, que será útil no fim do capítulo.
+
+```{r}
+#| label: dados-renda
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+library(forcats)
+
+renda <- zonas_od |>
+  mutate(regiao = fct_reorder(regiao, renda_per_capita, .fun = median)) |>
+  select(zona, regiao, centro, populacao, renda_familiar, renda_per_capita)
+
+renda
+```
+
+Cada observação é a média de uma zona. Os gráficos deste capítulo, portanto, descrevem as zonas e dão o mesmo peso a uma zona com mil moradores e a outra com cem mil. Eles também não mostram a desigualdade dentro de cada zona, de modo que não descrevem a renda das pessoas.
+
+## O gráfico padrão
+
+O histograma padrão já mostra a assimetria da renda, com muitas zonas de renda baixa e uma cauda longa à direita. Ao rodar esse código, o `ggplot2` avisa que usou 30 faixas e pede um valor melhor, com a mensagem `` `stat_bin()` using `bins = 30` ``. Esse aviso merece atenção, porque o padrão não leva em conta os nossos dados.
+
+```{r}
+#| label: distribuicoes-padrao
+#| fig-alt: "Histograma cinza-escuro da renda por pessoa, com 30 colunas sem separação entre si. A maior parte das zonas fica à esquerda, com pico perto de R$ 1.300, e uma cauda se estende até cerca de R$ 7.000. Os títulos dos eixos são os nomes das variáveis."
+base <- ggplot(renda, aes(x = renda_per_capita))
+
+base + geom_histogram()
+```
+
+## Largura das faixas
+
+O número de faixas define o que o histograma mostra. Com faixas estreitas, o gráfico fica cheio de altos e baixos que refletem o acaso, e com faixas largas os detalhes desaparecem. Preferimos `binwidth` a `bins`, porque a largura tem unidade, e faixas de R$ 500 são fáceis de explicar a quem lê. A @fig-distribuicoes-faixas compara três larguras com os mesmos dados. A faixa de R$ 500 mantém a forma da distribuição e deixa ver uma segunda elevação perto de R$ 4.000.
+
+```{r}
+#| label: fig-distribuicoes-faixas
+#| echo: false
+#| fig-cap: "O mesmo histograma com faixas de R$ 100, R$ 500 e R$ 1.500."
+#| fig-alt: "Três histogramas lado a lado. Com faixas de R$ 100, as colunas são finas e irregulares. Com R$ 500, a forma fica clara, com um pico à esquerda e uma elevação menor perto de R$ 4.000. Com R$ 1.500, restam poucas colunas, e a elevação desaparece."
+#| fig-asp: 0.35
+plot_faixa <- function(valor) {
+  plot <- base +
+    geom_histogram(binwidth = valor, boundary = 0) +
+    labs(title = paste("binwidth =", valor), x = NULL, y = NULL) +
+    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+  return(plot)
+}
+
+plot_faixa(100) + plot_faixa(500) + plot_faixa(1500)
+```
+
+A largura resolve só metade do problema, porque as faixas também precisam começar em algum lugar. Por padrão, o `ggplot2` centraliza uma faixa em zero, e assim os limites caem em valores como 250 e 750. Com `boundary = 0`, uma das bordas fica em zero, e as faixas de R$ 500 passam a ir de 1.000 a 1.500, de 1.500 a 2.000 e assim por diante. Um contorno branco, definido em `color`, separa as colunas, e a expansão retira a folga na base, como nas colunas.
+
+```{r}
+#| label: distribuicoes-faixas
+#| fig-alt: "Histograma com faixas de R$ 500, colunas cinza separadas por contorno branco e apoiadas na base do painel."
+faixas <- geom_histogram(
+  binwidth = 500,
+  boundary = 0,
+  fill = "gray60",
+  color = "white"
+)
+
+eixo_y <- scale_y_continuous(expand = expansion(mult = c(0, 0.05)))
+
+base + faixas + eixo_y
+```
+
+## Contagem ou proporção
+
+O histograma calcula colunas que não existem na nossa tabela. Para cada faixa, `geom_histogram()` produz `count`, o número de observações, e `density`, a densidade. Por padrão, o eixo vertical usa a primeira. A função `after_stat()` nos dá acesso a esses valores calculados, e dentro dela podemos fazer contas com eles.
+
+Uma proporção costuma ser mais fácil de interpretar do que uma contagem, porque o leitor não precisa saber o total de zonas. Com `after_stat(count / sum(count))`, o eixo passa a mostrar a parcela das zonas em cada faixa. A soma cobre toda a camada, inclusive grupos e painéis, e portanto não calcula sozinha a proporção dentro de cada grupo.
+
+```{r}
+#| label: distribuicoes-proporcao
+#| fig-alt: "Histograma com o eixo vertical em porcentagem das zonas. A faixa de R$ 1.000 a R$ 1.500 é a mais alta, com cerca de 30% das zonas."
+base +
+  geom_histogram(
+    aes(y = after_stat(count / sum(count))),
+    binwidth = 500,
+    boundary = 0,
+    fill = "gray60",
+    color = "white"
+  ) +
+  scale_y_continuous(
+    labels = scales::label_percent(),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+  labs(x = "Renda média por pessoa (R$ por mês)", y = "Parcela das zonas")
+```
+
+## Densidade
+
+A densidade substitui as colunas por uma curva suave e dispensa a escolha do início das faixas. Em compensação, ela introduz outra escolha, a suavização, controlada por `adjust`. Esse argumento multiplica a largura de banda calculada pelo `ggplot2`, e a @fig-distribuicoes-adjust mostra o efeito. Com 0,25, a curva acompanha o acaso, e com 2, a elevação perto de R$ 4.000 quase desaparece.
+
+```{r}
+#| label: fig-distribuicoes-adjust
+#| echo: false
+#| fig-cap: "A mesma densidade com três valores de `adjust`."
+#| fig-alt: "Três curvas de densidade lado a lado. Com adjust igual a 0,25, a curva tem muitas ondulações. Com 1, há um pico à esquerda e uma elevação menor. Com 2, a curva fica lisa, com um único pico."
+#| fig-asp: 0.35
+plot_adjust <- function(valor) {
+  plot <- base +
+    geom_density(adjust = valor) +
+    labs(title = paste("adjust =", valor), x = NULL, y = NULL) +
+    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+  return(plot)
+}
+
+plot_adjust(0.25) + plot_adjust(1) + plot_adjust(2)
+```
+
+O eixo vertical de uma densidade é difícil de interpretar, porque a altura da curva não representa uma parcela das observações. O que importa é a área sob a curva e a comparação entre as formas. Por isso, em um gráfico para o público geral, costumamos retirar os números desse eixo. A curva também termina com altura positiva nos extremos dos dados, como se vê à esquerda dos painéis, e esse corte não diz nada sobre a variável. Com preenchimento, ele vira uma borda vertical, visível na próxima figura. Com poucas observações, a densidade funciona mal, já que sugere uma regularidade que os dados não têm.
+
+## Comparar dois grupos
+
+O histograma traz uma armadilha na comparação de grupos. Quando mapeamos uma variável em `fill`, o padrão de `geom_histogram()` é empilhar, de modo que só o grupo da base mantém um início comum. As densidades sobrepostas evitam o problema e funcionam bem com dois ou três grupos. O pacote normaliza a estimativa de cada grupo separadamente, e assim podemos comparar as formas mesmo com grupos de tamanhos diferentes, como aqui, em que há mais zonas fora do centro expandido do que dentro dele.
+
+Usamos `alpha` para manter visível a curva de trás e `color = NA` para retirar o contorno. Os rótulos dentro do painel substituem a legenda, e usamos `annotate()` porque são textos fixos.
+
+```{r}
+#| label: distribuicoes-grupos
+#| fig-alt: "Duas curvas de densidade sobrepostas e semitransparentes. A curva cinza, das zonas fora do centro expandido, tem um pico alto perto de R$ 1.300. A curva vermelha, das zonas do centro expandido, é baixa e larga, e se estende até cerca de R$ 7.000. Cada curva tem o nome ao lado."
+base +
+  geom_density(aes(fill = centro), color = NA, alpha = 0.7) +
+  annotate(
+    "text",
+    x = c(1900, 4900),
+    y = c(0.00075, 0.00024),
+    label = c("Fora do centro expandido", "Centro expandido"),
+    color = c("gray30", "#C8102E"),
+    hjust = 0,
+    size = 10,
+    size.unit = "pt"
+  ) +
+  scale_fill_manual(
+    values = c("TRUE" = "#C8102E", "FALSE" = "gray70"),
+    guide = "none"
+  ) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
+  labs(x = "Renda média por pessoa (R$ por mês)", y = NULL) +
+  theme_minimal() +
+  theme(
+    axis.text.y = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+
+Para mais de três grupos, as curvas sobrepostas viram um emaranhado. Nesse caso, usamos pequenos múltiplos, tema de @sec-multiplos, ou resumimos cada grupo com um boxplot.
+
+## Boxplot
+
+O boxplot resume cada grupo em poucos números, e por isso comporta muitos grupos em um espaço pequeno. A caixa vai do primeiro ao terceiro quartil, e a linha interna marca a mediana. As hastes vão até o valor mais distante que ainda esteja a até 1,5 vez o comprimento da caixa, contado a partir da sua borda. Os pontos além das hastes aparecem individualmente. Com grupos, a ordem conta tanto quanto em um gráfico de colunas, e a horizontal acomoda melhor os nomes. Foi por isso que ordenamos `regiao` pela mediana com `fct_reorder()`.
+
+```{r}
+#| label: distribuicoes-boxplot
+#| fig-alt: "Boxplots horizontais da renda por pessoa nas sete regiões, ordenados pela mediana, com o Centro-Oeste no topo e o Leste II na base. Os pontos além das hastes aparecem nas regiões Sul, Norte e Centro."
+caixas <- ggplot(renda, aes(x = renda_per_capita, y = regiao))
+
+caixas + geom_boxplot()
+```
+
+O resumo tem um custo. Duas distribuições muito diferentes podem produzir a mesma caixa, e o gráfico não informa quantas observações há em cada grupo. Quando há poucas centenas de observações, a saída é mostrar também os pontos. Como todas as zonas de uma região têm a mesma posição vertical, os pontos cairiam uns sobre os outros. A função `position_jitter()` os espalha ao acaso, e `width = 0` limita o deslocamento à vertical, de modo que a renda de cada zona continua no lugar certo. Como no `ggrepel`, `seed` fixa a parte aleatória.
+
+Os pontos entram antes das caixas, que ficam sem preenchimento (`fill = NA`) para não escondê-los. Agora os pontos extremos apareceriam duas vezes, e `outliers = FALSE` retira os do boxplot.
+
+```{r}
+#| label: distribuicoes-pontos
+#| fig-alt: "Os mesmos boxplots, agora sem preenchimento, sobre pontos cinza espalhados na vertical que representam as zonas de cada região."
+pontos <- geom_point(
+  position = position_jitter(width = 0, height = 0.2, seed = 42),
+  color = "gray60",
+  size = 1.5
+)
+
+caixas +
+  pontos +
+  geom_boxplot(outliers = FALSE, width = 0.6, fill = NA)
+```
+
+Agora o destaque passa para as medianas, que carregam a nossa mensagem. Desde a versão 4.0, cada parte do boxplot tem argumentos próprios, como `median.color` e `median.linewidth`. Pintamos as medianas de vermelho e acinzentamos o resto. O argumento `staplewidth` acrescenta um pequeno traço na ponta de cada haste, que ajuda a distinguir a haste dos pontos ao redor.
+
+```{r}
+#| label: distribuicoes-medianas
+#| fig-alt: "Os mesmos boxplots, com contornos cinza, traços no fim das hastes e a mediana de cada região em vermelho."
+com_destaque <- caixas +
+  pontos +
+  geom_boxplot(
+    outliers = FALSE,
+    width = 0.6,
+    fill = NA,
+    box.color = "gray30",
+    whisker.color = "gray30",
+    staple.color = "gray30",
+    median.color = "#C8102E",
+    median.linewidth = 1.2,
+    staplewidth = 0.3
+  )
+
+com_destaque
+```
+
+## Textos e tema
+
+O eixo horizontal parte de zero, e assim a distância entre as medianas mostra a proporção entre elas, o que sustenta o título. Marcamos quebras a cada R$ 2.000 e, como em @sec-dispersao, deixamos a unidade no título do eixo. O subtítulo explica o que são os pontos e a linha vermelha, e dispensa uma legenda. A grade vertical ajuda a ler os valores, e a horizontal sai, porque cada linha já tem um nome. Os nomes das regiões recebem 10 pontos, como nas colunas.
+
+```{r}
+#| label: distribuicoes-tema
+#| fig-alt: "A versão final dos boxplots, com título, subtítulo e fonte alinhados à esquerda, eixo horizontal em reais a partir de zero e apenas a grade vertical principal."
+#| fig-asp: 0.6
+com_destaque +
+  scale_x_continuous(
+    breaks = seq(0, 8000, 2000),
+    labels = scales::label_number(big.mark = ".", decimal.mark = ","),
+    limits = c(0, NA),
+    expand = expansion(mult = c(0, 0.03))
+  ) +
+  labs(
+    title = "Renda por pessoa do Centro-Oeste é o triplo da do Leste II",
+    subtitle = "Cada ponto é uma zona de São Paulo, e a linha vermelha marca a mediana da região",
+    x = "Renda média por pessoa (R$ por mês)",
+    y = NULL,
+    caption = "Fonte: Metrô de São Paulo, Pesquisa Origem e Destino, 2017."
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.y = element_text(size = 10),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title.position = "plot",
+    plot.caption.position = "plot",
+    plot.caption = element_text(hjust = 0)
+  )
+```
+
+## Juntando tudo
+
+O código abaixo produz a @fig-distribuicoes-final a partir da tabela `renda`. Cada trecho veio de uma seção anterior.
+
+```{r}
+#| label: distribuicoes-final-codigo
+#| ref.label: "fig-distribuicoes-final"
+#| eval: false
+```
+
+## Exercícios
+
+1. Refaça o histograma de `renda_familiar` e escolha uma largura de faixa. A distribuição tem a mesma forma que a da renda por pessoa?
+2. Na @fig-distribuicoes-final, faça a linha da mediana com a mesma cor das caixas e destaque apenas as regiões Centro-Oeste e Leste II. O que o leitor perde?
+3. Compare `centro` com histogramas sobrepostos em vez de densidades, usando `position = "identity"` e `after_stat(density)`. Por que `after_stat(density)` é necessário aqui?
+4. Acrescente `aes(weight = populacao)` ao histograma. Agora cada faixa reúne os moradores das zonas cuja renda média cai naquele intervalo. Como a forma muda, e por que esse gráfico ainda não é a distribuição da renda das pessoas?
