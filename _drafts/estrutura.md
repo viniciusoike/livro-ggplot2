@@ -15,7 +15,7 @@ O livro ensina as decisões e os detalhes que transformam um gráfico padrão em
 | Comunicação | Escalas | Quebras, limites, `expansion()`, transformações, datas, números em formato brasileiro |
 | Comunicação | Cores | Paletas discretas, contínuas e divergentes, cinza para contexto, legenda ou rótulo direto |
 | Comunicação | Texto e anotação | Títulos que afirmam o resultado, `geom_text()`, rótulos sem sobreposição, linhas e faixas de referência |
-| Comunicação | Tipografia e temas | Fontes, hierarquia do texto, `theme()` e `theme_sub_*()`, `ink`, `paper`, `accent` |
+| Comunicação | Tipografia e temas | Fontes, hierarquia do texto, elementos do tema em detalhe, `theme()` e `theme_sub_*()`, herança, `ink`, `paper`, `accent`, personalização de um gráfico |
 | Comunicação | Tamanhos e medidas | `base_size`, pontos e milímetros, `linewidth`, margens, dimensões em `ggsave()` |
 | Comunicação | Pequenos múltiplos e composição | `facet_wrap()`, `facet_grid()`, escalas livres, `patchwork`, legendas e títulos compartilhados |
 | Outros gráficos | Lollipop e dumbbell | Segmentos e ordenação em dados longos |
@@ -23,7 +23,7 @@ O livro ensina as decisões e os detalhes que transformam um gráfico padrão em
 | Outros gráficos | Calor | `geom_tile()`, discretizar variável contínua |
 | Mapas | Pontos e coropléticos | `sf`, classes, zoom e rótulos em mapas |
 | Gráficos detalhados | Inflação, waffle, PIB mundial, média do deslocamento e Porto Alegre | Todas as decisões de um gráfico complexo, inclusive as que falharam |
-| Produção | Tema próprio e funções de gráficos | Reaproveitar um estilo, com `ekioplot` como exemplo |
+| Produção | Tema próprio e funções de gráficos | O tema como ativo reutilizável, como construí-lo e mantê-lo, funções de gráficos, com `ekioplot` como exemplo |
 | Apêndice | Receitas | Código curto para copiar, à mão e com `ekio_*` |
 
 Fundamentos cobre os quatro gráficos que resolvem a maior parte do trabalho. A ordem segue, de forma aproximada, a frequência de uso.
@@ -35,5 +35,6 @@ Fundamentos cobre os quatro gráficos que resolvem a maior parte do trabalho. A 
 - Inclui um detalhe quando a falta dele prejudica o gráfico do capítulo, sem listar recursos do pacote.
 - Traz os princípios de visualização onde eles justificam uma mudança.
 - Detalhes próprios de uma forma ficam no capítulo dela. A regra geral fica em Comunicação, e o outro capítulo só aponta para ela.
+- O tema aparece em três níveis. Os capítulos dão pistas, com o ajuste que o gráfico pede e o motivo. Tipografia e temas aprofunda os detalhes e a personalização. Produção transforma o resultado em um ativo reutilizável. Tipografia e temas só antecipa essa ideia.
 - Mostra a manipulação de dados sem ensiná-la e remete a R for Data Science.
 - Termina em exercícios, sem resumo nem lista de posts relacionados.

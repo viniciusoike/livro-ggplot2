@@ -4,4 +4,4 @@
 Capítulo em desenvolvimento.
 :::
 
-<!-- Origem: 7-themes-fonts.qmd; inclui subseção sobre criar o próprio tema, com theme_ekio() -->
+<!-- Origem: 7-themes-fonts.qmd; aprofunda detalhes e personalização, e só antecipa o tema reutilizável, que fica em producao/tema-proprio.qmd -->
