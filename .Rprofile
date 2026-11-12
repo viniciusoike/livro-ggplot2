@@ -1,3 +1,4 @@
+source("renv/activate.R")
 # Outside UTF-8, a render writes broken text into the charts and _freeze/ silently.
 if (!isTRUE(l10n_info()[["UTF-8"]])) {
   stop(
@@ -11,6 +12,12 @@ if (!isTRUE(l10n_info()[["UTF-8"]])) {
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   if (utils::packageVersion("ggplot2") < "4.0.1") {
     stop("Este livro exige ggplot2 >= 4.0.1.", call. = FALSE)
+  }
+}
+# dplyr 1.2.0 added recode_values(), replace_values() and filter_out().
+if (requireNamespace("dplyr", quietly = TRUE)) {
+  if (utils::packageVersion("dplyr") < "1.2.0") {
+    stop("Este livro exige dplyr >= 1.2.0.", call. = FALSE)
   }
 }
 options(lifecycle_verbosity = "error")
