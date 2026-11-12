@@ -11,6 +11,7 @@ Livro Quarto em português, publicado em academy.ekio.io/livros/ggplot2/ por um 
 - Os dados vêm do pacote `dadosgg` (repositório irmão) ou, quando são pesados, de um cache no livro. Nesse caso, o capítulo mostra a chamada real com `eval: false`, um chunk oculto usa `readr::read_rds()` em `dados-cache/`, e a mesma chamada entra em `_drafts/atualizar-cache.R`. Nada de download durante o render.
 - `ekioplot` aparece só em tema próprio, funções de gráficos e receitas.
 - O livro exige ggplot2 >= 4.0.1 e é testado na 4.0.3. O código usa `theme_sub_*()` para os ajustes de cada parte do gráfico, e `theme()` fica para o que não tem subtema, como `text`, `geom` e paletas. Títulos ficam em `labs()`. O `.Rprofile` faz o render falhar em versão antiga e em qualquer chamada obsoleta. `tests/checar-idiomas.R` lê a árvore de sintaxe de todos os chunks, inclusive os com `eval: false`. O livro também exige dplyr >= 1.2, e o checador cobre os idiomas de dplyr, tidyr e purrr. Quando uma versão nova renomear algo, acrescente a regra em `tests/idiomas.R`. Antes de escrever código R, leia a skill `idiomas-r`, que resume esses idiomas.
+- O `renv.lock` fixa as versões dos pacotes. `dadosgg` vem do GitHub (`viniciusoike/dadosgg`, privado), então a instalação precisa de um token com acesso ao repositório. Depois de atualizar o `dadosgg`, rode `renv::update("dadosgg")` e `renv::snapshot()`. Pacotes que o renv não acha no código, como o `ragg` do `_quarto.yml`, ficam em `_dependencies.R`.
 - Prosa segue a skill `escrever-bem`. Gráficos passam pela skill `revisar-grafico`.
 
 ## Comandos
@@ -22,6 +23,7 @@ quarto render fundamentos/colunas.qmd
 Rscript tests/checar-idiomas.R
 Rscript -e 'testthat::test_dir("tests")'
 Rscript _drafts/atualizar-cache.R
+Rscript -e 'renv::restore()'
 ```
 
 O Netlify não roda R, então `_freeze/` vai para o git.

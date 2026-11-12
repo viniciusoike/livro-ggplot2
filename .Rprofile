@@ -1,3 +1,4 @@
+source("renv/activate.R")
 # Outside UTF-8, a render writes broken text into the charts and _freeze/ silently.
 if (!isTRUE(l10n_info()[["UTF-8"]])) {
   stop(
