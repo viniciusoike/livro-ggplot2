@@ -1,6 +1,7 @@
 # Syntax tree checks for the book's code. Each rule reads the parse data of an
 # R chunk, so it sees named arguments across lines, pipes and namespaces.
-# Extend the tables below from the ggplot2 NEWS when a new version renames something.
+# Extend the tables below from the ggplot2, dplyr and tidyr NEWS when a new
+# version renames or supersedes something.
 
 suppressPackageStartupMessages(library(dplyr))
 library(stringr)
@@ -87,8 +88,36 @@ import::from(utils, getParseData, getParseText)
   sapply = "sapply(): use purrr",
   lapply = "lapply(): use purrr",
   data.frame = "data.frame(): use tibble()",
-  expand.grid = "expand.grid(): use tidyr::expand_grid()"
+  expand.grid = "expand.grid(): use tidyr::expand_grid()",
+  transmute = "transmute(): use mutate(.keep = \"none\")",
+  case_match = "case_match(): use recode_values() ou replace_values()",
+  recode = "recode(): use recode_values() ou replace_values()",
+  recode_factor = "recode_factor(): use recode_values() e fct_relevel()",
+  top_n = "top_n(): use slice_max() ou slice_min()",
+  sample_n = "sample_n(): use slice_sample(n = )",
+  sample_frac = "sample_frac(): use slice_sample(prop = )",
+  do = "do(): use reframe()",
+  separate = "separate(): use separate_wider_delim() ou separate_wider_position()",
+  separate_rows = "separate_rows(): use separate_longer_delim()",
+  map_df = "map_df(): use list_rbind(map())",
+  map_dfr = "map_dfr(): use list_rbind(map())",
+  map2_dfr = "map2_dfr(): use list_rbind(map2())",
+  imap_dfr = "imap_dfr(): use list_rbind(imap())",
+  pmap_dfr = "pmap_dfr(): use list_rbind(pmap())",
+  map_dfc = "map_dfc(): use list_cbind(map())",
+  fct_explicit_na = "fct_explicit_na(): use fct_na_value_to_level()"
 )
+
+# Scoped verbs (mutate_at(), summarise_if(), rename_all() and the rest).
+.scoped_verbs <- paste0(
+  "^(mutate|summari[sz]e|transmute|select|filter|group_by|arrange|distinct)_",
+  "(at|if|all)$"
+)
+.scoped_rename <- "^rename_(at|if|all)$"
+
+# Verbs that take .by, and joins that take join_by().
+.by_verbs <- "^(summari[sz]e|reframe|mutate|filter|slice(_[a-z]+)?)$"
+.join_funs <- "^(left|right|inner|full|semi|anti|nest)_join$"
 
 # Book convention, separate from API changes: theme() still works in ggplot2.
 # Polar axes and strip.placement.x/y have no theme_sub_*() argument.
@@ -283,7 +312,101 @@ check_margin <- function(pd, calls) {
 
 check_fun_rules <- function(calls) {
   hits <- filter(calls, fun %in% names(.fun_rules))
-  return(tibble(line = hits$line, rule = unname(.fun_rules[hits$fun])))
+  scoped <- filter(calls, str_detect(fun, .scoped_verbs))
+  renamed <- filter(calls, str_detect(fun, .scoped_rename))
+  return(bind_rows(
+    tibble(line = hits$line, rule = unname(.fun_rules[hits$fun])),
+    tibble(
+      line = scoped$line,
+      rule = as.character(str_glue("{scoped$fun}(): use across() ou pick()"))
+    ),
+    tibble(
+      line = renamed$line,
+      rule = as.character(str_glue("{renamed$fun}(): use rename_with()"))
+    )
+  ))
+}
+
+# Name of the call an expression ends in, following a pipe to its last step.
+head_call <- function(pd, calls, id) {
+  kids <- children_of(pd, id)
+  if (any(kids$token == "PIPE")) {
+    return(head_call(pd, calls, kids$id[[nrow(kids)]]))
+  }
+  return(calls$fun[calls$call_id == id])
+}
+
+# The data a verb receives: the left side of a pipe or its first argument.
+data_input <- function(pd, call_id) {
+  outer <- children_of(pd, pd$parent[pd$id == call_id])
+  if (any(outer$token == "PIPE") && outer$id[[nrow(outer)]] == call_id) {
+    return(outer$id[[1]])
+  }
+  kids <- children_of(pd, call_id)
+  first <- kids[which(kids$token == "'('")[[1]] + 1, ]
+  if (isTRUE(first$token == "expr")) {
+    return(first$id)
+  }
+  return(NA_integer_)
+}
+
+check_group_by <- function(pd, calls) {
+  verbs <- filter(calls, str_detect(fun, .by_verbs))
+  grouped <- map(verbs$call_id, function(id) {
+    input <- data_input(pd, id)
+    return(!is.na(input) && "group_by" %in% head_call(pd, calls, input))
+  })
+  hits <- verbs[as.logical(unlist(grouped)), ]
+  return(tibble(
+    line = hits$line,
+    rule = as.character(str_glue("group_by() antes de {hits$fun}(): use .by"))
+  ))
+}
+
+check_joins <- function(args) {
+  hits <- filter(
+    args,
+    str_detect(fun, .join_funs),
+    arg == "by",
+    !str_detect(value, "^join_by\\(")
+  )
+  return(tibble(
+    line = hits$line,
+    rule = rep("by = em join: use join_by()", nrow(hits))
+  ))
+}
+
+# A TRUE ~ case at the end of case_when() is what .default replaced.
+check_case_when_true <- function(pd, calls) {
+  tildes <- pd[pd$token == "'~'", ]
+  flagged <- map(tildes$parent, function(id) {
+    lhs <- children_of(pd, id)[1, ]
+    is_true <- lhs$token == "expr" &&
+      getParseText(pd, lhs$id) %in% c("TRUE", "T")
+    outer <- enclosing_funs(pd, calls, id)
+    return(is_true && length(outer) > 0 && outer[[1]] == "case_when")
+  })
+  hits <- tildes[as.logical(unlist(flagged)), ]
+  return(tibble(
+    line = hits$line1,
+    rule = rep("TRUE ~ em case_when(): use .default", nrow(hits))
+  ))
+}
+
+check_bare_across <- function(pd, calls, args) {
+  across_calls <- filter(calls, fun == "across")
+  bare <- map(across_calls$call_id, function(id) {
+    kids <- children_of(pd, id)
+    has_fns <- any(args$call_id == id & args$arg == ".fns")
+    return(
+      !any(kids$token == "','") && !has_fns && sum(kids$token == "expr") > 1
+    )
+  })
+  hits <- across_calls[as.logical(unlist(bare)), ]
+  return(tibble(
+    line = hits$line,
+    rule = rep("across() sem função: use pick()", nrow(hits))
+  ))
 }
 
 check_tokens <- function(pd) {
@@ -353,6 +476,10 @@ check_code <- function(code, evaluated = TRUE) {
     check_flat_theme(args),
     check_margin(pd, calls),
     check_fun_rules(calls),
+    check_group_by(pd, calls),
+    check_joins(args),
+    check_case_when_true(pd, calls),
+    check_bare_across(pd, calls, args),
     check_tokens(pd),
     check_assignment(pd),
     if (evaluated) check_downloads(pd, calls)

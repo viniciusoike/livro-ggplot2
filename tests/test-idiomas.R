@@ -275,6 +275,109 @@ test_that("base R and old tidyverse are found", {
   expect_length(rules_in("x <- d$a"), 0)
 })
 
+test_that("superseded dplyr, tidyr, purrr and forcats functions are found", {
+  for (old in c(
+    "mutate_at(d, vars(a), f)",
+    "mutate_if(d, is.numeric, f)",
+    "summarise_all(d, mean)",
+    "summarize_at(d, vars(a), mean)",
+    "rename_all(d, toupper)",
+    "select_if(d, is.numeric)",
+    "filter_at(d, vars(a), all_vars(. > 0))",
+    "group_by_at(d, vars(a))",
+    "transmute(d, a = 1)",
+    "case_match(x, 1 ~ 'a')",
+    "recode(x, a = 'b')",
+    "recode_factor(x, a = 'b')",
+    "top_n(d, 3, a)",
+    "sample_n(d, 3)",
+    "sample_frac(d, 0.1)",
+    "do(d, f(.))",
+    "separate(d, a, c('b', 'c'))",
+    "separate_rows(d, a)",
+    "purrr::map_dfr(x, f)",
+    "map_df(x, f)",
+    "map2_dfr(x, y, f)",
+    "map_dfc(x, f)",
+    "fct_explicit_na(x)"
+  )) {
+    expect_length(rules_in(old), 1)
+  }
+  expect_match(rules_in("mutate_at(d, vars(a), f)"), "across")
+  expect_match(rules_in("rename_all(d, toupper)"), "rename_with")
+  expect_match(rules_in("case_match(x, 1 ~ 'a')"), "recode_values")
+  expect_match(rules_in("top_n(d, 3, a)"), "slice_max")
+  expect_match(rules_in("map_dfr(x, f)"), "list_rbind")
+})
+
+test_that("current dplyr, tidyr and purrr functions pass", {
+  for (current in c(
+    "mutate(d, across(where(is.numeric), f))",
+    "rename_with(d, toupper)",
+    "recode_values(x, 1 ~ 'a')",
+    "replace_values(x, 1 ~ 'a')",
+    "replace_when(x, x < 0 ~ 0)",
+    "slice_max(d, a, n = 3)",
+    "slice_sample(d, n = 3)",
+    "separate_wider_delim(d, a, '-', names = c('b', 'c'))",
+    "separate_longer_delim(d, a, ',')",
+    "list_rbind(map(x, f))",
+    "filter_out(d, a == 0)",
+    "filter(d, when_any(a > 1, b > 1))",
+    "mutate(d, a = 1, .keep = 'none')"
+  )) {
+    expect_length(rules_in(current), 0)
+  }
+})
+
+test_that("group_by() feeding a verb is flagged, .by passes", {
+  for (grouped in c(
+    "d |> group_by(a) |> summarise(n = n())",
+    "d |> dplyr::group_by(a, b) |> summarize(n = n())",
+    "summarise(group_by(d, a), n = n())",
+    "d |> group_by(a) |> mutate(b = b / sum(b)) |> ungroup()",
+    "d |> group_by(a) |> filter(b == max(b))",
+    "d |> group_by(a) |> slice_max(b)",
+    "d |> group_by(a) |> reframe(q = quantile(b))"
+  )) {
+    expect_match(rules_in(grouped), "\\.by")
+  }
+  expect_equal(
+    check_code("d |>\n  group_by(a) |>\n  summarise(n = n())")$line,
+    3
+  )
+  expect_length(rules_in("d |> summarise(n = n(), .by = a)"), 0)
+  expect_length(rules_in("d |> mutate(b = 1) |> summarise(n = n())"), 0)
+  expect_length(rules_in("d |> group_by(a) |> group_split()"), 0)
+})
+
+test_that("joins without join_by() are flagged", {
+  expect_match(rules_in("left_join(a, b, by = 'id')"), "join_by")
+  expect_match(rules_in("a |> inner_join(b, by = c('x' = 'y'))"), "join_by")
+  expect_match(rules_in("dplyr::anti_join(a, b, by = c('id'))"), "join_by")
+  expect_length(rules_in("left_join(a, b, by = join_by(id))"), 0)
+  expect_length(rules_in("left_join(a, b, join_by(x == y))"), 0)
+  expect_length(rules_in("cross_join(a, b)"), 0)
+})
+
+test_that("TRUE as the last case_when() case is flagged", {
+  expect_match(rules_in("case_when(x > 1 ~ 'a', TRUE ~ 'b')"), "\\.default")
+  expect_match(
+    rules_in("case_when(\n  x > 1 ~ 'a',\n  T ~ 'b'\n)"),
+    "\\.default"
+  )
+  expect_length(rules_in("case_when(x > 1 ~ 'a', .default = 'b')"), 0)
+  expect_length(rules_in("replace_when(x, TRUE ~ 0)"), 0)
+})
+
+test_that("across() without functions is flagged", {
+  expect_match(rules_in("arrange(d, across(c(a, b)))"), "pick")
+  expect_match(rules_in("distinct(d, across(starts_with('a')))"), "pick")
+  expect_length(rules_in("mutate(d, across(c(a, b), f))"), 0)
+  expect_length(rules_in("mutate(d, across(c(a, b), .fns = f))"), 0)
+  expect_length(rules_in("arrange(d, pick(a, b))"), 0)
+})
+
 # Data -------------------------------------------------------------------------
 
 test_that("downloads are flagged only in executed chunks", {
@@ -352,6 +455,16 @@ checker_status <- function(...) {
     )
   })
 }
+
+test_that("the checker skips the renv library", {
+  folder <- withr::local_tempdir()
+  dir.create(file.path(folder, "renv", "library"), recursive = TRUE)
+  writeLines(
+    c("```{r}", "qplot(x)", "```"),
+    file.path(folder, "renv", "library", "a.qmd")
+  )
+  expect_equal(checker_status(folder), 0)
+})
 
 test_that("--sem-convencoes drops only the book convention findings", {
   folder <- withr::local_tempdir()

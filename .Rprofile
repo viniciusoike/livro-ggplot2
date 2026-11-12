@@ -13,4 +13,10 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     stop("Este livro exige ggplot2 >= 4.0.1.", call. = FALSE)
   }
 }
+# dplyr 1.2.0 added recode_values(), replace_values() and filter_out().
+if (requireNamespace("dplyr", quietly = TRUE)) {
+  if (utils::packageVersion("dplyr") < "1.2.0") {
+    stop("Este livro exige dplyr >= 1.2.0.", call. = FALSE)
+  }
+}
 options(lifecycle_verbosity = "error")
