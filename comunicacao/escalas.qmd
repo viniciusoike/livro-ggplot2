@@ -110,7 +110,7 @@ base +
 
 Com a escala logarítmica, os anos 1980 aparecem. A inclinação cresce ao longo da década e chega ao máximo entre 1988 e 1993, quando, em vários anos, os preços se multiplicaram por mais de dez. Em julho de 1994, a linha quase se deita, e as oscilações dos últimos 30 anos ficam pequenas perto do que veio antes.
 
-A base do logaritmo não muda a forma da linha, porque logaritmos em bases diferentes só diferem por uma constante. Ela orienta a escolha das marcas. Com `transform = "log"`, o logaritmo natural, as marcas caem em potências de *e*, um número que o leitor não usa para pensar em preços. A base 10 põe as marcas em potências de dez, e a base 2 serve para mostrar dobras.
+A base do logaritmo não muda a forma da linha, porque trocar a base multiplica todos os valores transformados pelo mesmo fator. Ela orienta a escolha das marcas. Com `transform = "log"`, o logaritmo natural, as marcas caem em potências de *e*, um número que o leitor não usa para pensar em preços. A base 10 põe as marcas em potências de dez, e a base 2 serve para mostrar dobras.
 
 Como a escala transforma os valores antes de qualquer cálculo estatístico, a transformação também muda os resultados. Uma reta de `geom_smooth(method = "lm")`, por exemplo, é ajustada aos logaritmos e aparece reta no gráfico. Quando o cálculo precisa usar os valores originais, `coord_transform()` aplica a transformação depois dele, e a mesma reta aparece curva.
 
@@ -172,7 +172,7 @@ eixo_indice <- scale_y_continuous(
 base + eixo_indice
 ```
 
-A função `label_percent()` multiplica os valores por 100 antes de escrever o símbolo, porque espera uma proporção entre 0 e 1. A variação do IPCA já está em porcentagem, e então usamos `scale = 1` para evitar a multiplicação. Para valores em reais, `label_currency()` recebe o prefixo. As duas aceitam `big.mark`, `decimal.mark` e `accuracy`, como `label_number()`.
+A função `label_percent()` multiplica os valores por 100 antes de escrever o símbolo, porque espera valores em frações da unidade, em que 0,25 vira `25%`. A variação do IPCA já está em porcentagem, e então usamos `scale = 1` para evitar a multiplicação. Para valores em reais, `label_currency()` recebe o prefixo. As duas aceitam `big.mark`, `decimal.mark` e `accuracy`, como `label_number()`.
 
 ```{r}
 #| label: escalas-outros-formatos
@@ -210,7 +210,7 @@ eixo_datas <- scale_x_date(
 base + eixo_indice + eixo_datas
 ```
 
-Para quebras regulares, o argumento `date_breaks` aceita um texto, como `"10 years"`, mas escolhe sozinho o ponto de partida. Nesta série, ele marcaria 1987, 1997, 2007 e 2017. Quando a partida importa, `seq()` fixa a primeira data, como @sec-linhas fez com `by = "2 years"`.
+Para quebras regulares, o argumento `date_breaks` aceita um texto, como `"10 years"`, mas escolhe sozinho o ponto de partida. Nesta série, ele marcaria 1987, 1997, 2007, 2017 e 2027, e a última marca cairia na folga do eixo, depois do fim dos dados. Quando a partida importa, `seq()` fixa a primeira data, como @sec-linhas fez com `by = "2 years"`.
 
 Em séries mais curtas, o eixo precisa dos meses, e com eles aparece o idioma. Os códigos `%b` e `%B`, que escrevem o mês abreviado e por extenso, seguem o idioma do sistema, que em muitos computadores é o inglês. As funções `label_date()` e `label_date_short()` aceitam o argumento `locale`, que escreve os meses em português independentemente do sistema. Esse argumento usa o pacote `stringi`, que o `tidyr` já instala. Para mostrar, separamos a inflação mensal de 2020 a 2022.
 
@@ -246,7 +246,7 @@ ggplot(pandemia, aes(x = data, y = variacao)) +
 
 Os limites definem o intervalo de valores que a escala aceita. Por padrão, a escala transforma em `NA` cada valor fora dele antes de qualquer cálculo. Portanto, limites na escala cortam os dados. Para apenas aproximar a visão, usamos `coord_cartesian()`, que mantém todos os dados e muda o enquadramento do painel.
 
-Na @fig-escalas-limites, ampliamos a inflação mensal para enxergar os anos depois do real, com os mesmos limites nos dois gráficos, de -1% a 4% ao mês. À esquerda, `limits` transforma em `NA` os 168 meses fora dessa faixa, e a linha só reaparece de vez em agosto de 1994, porque julho ainda teve inflação de 6,84%. À direita, `coord_cartesian()` mantém os dados, e a linha cruza a borda do painel sempre que a inflação passa de 4%. O pacote `patchwork`, que junta os dois gráficos com `+`, é o assunto de @sec-multiplos.
+Na @fig-escalas-limites, ampliamos a inflação mensal para enxergar os anos depois do real, com os mesmos limites nos dois gráficos, de -1% a 4% ao mês. À esquerda, `limits` transforma em `NA` os 168 meses fora dessa faixa, e a linha só reaparece de vez em agosto de 1994, porque julho ainda teve inflação de 6,84%. À direita, `coord_cartesian()` mantém os dados, e a linha cruza a borda do painel quando a inflação passa do topo. O topo fica em 4,25%, e não em 4%, porque o painel inclui a folga da escala. Por isso, um mês como setembro de 1980, com 4,23%, aparece à direita e some à esquerda. O pacote `patchwork`, que junta os dois gráficos com `+`, é o assunto de @sec-multiplos.
 
 ```{r}
 #| label: fig-escalas-limites
