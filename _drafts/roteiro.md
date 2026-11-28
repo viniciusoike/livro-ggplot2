@@ -11,8 +11,8 @@ Atualize esta tabela ao terminar cada capítulo. A coluna "Origem" vem do coment
 | Início | Prefácio | Pronto | Novo |
 | Início | Do padrão ao gráfico pronto | A escrever | Novo |
 | Fundamentos | Colunas, Linhas, Dispersão, Distribuições | Prontos, com revisão completa da parte | Reescritos |
-| Comunicação | Escalas | **Próximo** | `6-scales-labels.qmd` (eixos e datas) |
-| Comunicação | Cores | A escrever | `6-scales-labels.qmd` (cores) |
+| Comunicação | Escalas | Pronto | `6-scales-labels.qmd` (eixos e datas) |
+| Comunicação | Cores | Próximo | `6-scales-labels.qmd` (cores) |
 | Comunicação | Texto e anotação | A escrever | `5-grafico-text.qmd` |
 | Comunicação | Tipografia e temas | A escrever | `7-themes-fonts.qmd` |
 | Comunicação | Tamanhos e medidas | A escrever | Novo |
@@ -28,6 +28,14 @@ Atualize esta tabela ao terminar cada capítulo. A coluna "Origem" vem do coment
 ## Ordem de trabalho
 
 Seguimos a ordem do sumário, parte por parte, e cada parte termina em uma revisão completa. O capítulo "Do padrão ao gráfico pronto" fica para depois de Comunicação, porque resume decisões que essa parte ensina.
+
+Em Comunicação, a ordem é esta:
+
+1. Escalas e Cores, em sequência e cada um no seu branch. Os dois vêm do mesmo post e usam as mesmas funções `scale_*()`, então escrevê-los juntos mantém a fronteira entre eles.
+2. Texto e anotação.
+3. Tipografia e temas. Ele aprofunda o que os capítulos anteriores pedem ao tema, por isso vem depois deles. Escrevê-lo antes não libera nada, porque Cores e Texto mantêm as cores explícitas de qualquer forma.
+4. Tamanhos e medidas, e depois Pequenos múltiplos e composição.
+5. Revisão completa da parte, e depois "Do padrão ao gráfico pronto".
 
 ## O que Fundamentos já prometeu
 
@@ -94,11 +102,11 @@ Três conferências não são automáticas.
 
 ### 5. Revisar e corrigir
 
-O revisor padrão é o GPT 6.1 Sol, por `delegate_task` com papel de revisão. Fazemos uma rodada de revisão e uma rodada de correções.
+Dois revisores leem cada capítulo em paralelo, o GPT 6.2 Sol e o Claude Sonnet 5.5, ambos por `delegate_task` com papel de revisão e com o mesmo pedido. Fazemos uma rodada de revisão e uma rodada de correções.
 
 - **Instruções.** A revisão só lê. Quando precisar executar algo, o revisor trabalha em uma cópia temporária, sem renderizar no repositório. O pedido informa as decisões já tomadas, para que não sejam reabertas.
 - **Pontos a conferir.** Pedimos exatidão dos fatos de código e dos números, código que não muda o que afirma, cumprimento das promessas, regras de `estrutura.md`, prosa e os gráficos finais. O revisor diz o que rodou e o que deixou de rodar.
-- **Limite de uso.** Sem o GPT 6.1 Sol, Vinicius decide entre esperar ou usar outro revisor, e nós não trocamos de revisor por conta própria.
+- **Limite de uso.** Sem um dos revisores, Vinicius decide entre esperar ou usar outro, e nós não trocamos de revisor por conta própria.
 - **Correções.** Pequenas correções ficam com quem escreveu. Confirme a alegação do revisor antes de corrigir, porque ela também pode estar errada. Nova regra do checador nasce de um teste que falha.
 - **Relato.** Diga a Vinicius o que ficou sem correção e o que não passou por nova revisão.
 
@@ -109,11 +117,11 @@ Ao fim de cada parte, um revisor lê a parte inteira, e fazemos outra rodada de 
 ### 6. Publicar
 
 - Faça commit e merge só quando Vinicius pedir. O commit leva `_freeze/`, porque o Netlify não roda R.
-- O push em `main` publica o site em produção. Depois do push, confirme que o deploy terminou e que as páginas alteradas respondem com o conteúdo novo.
+- O push em `main` publica o rascunho em livro-ggplot2.netlify.app, fora dos buscadores. O endereço academy.ekio.io/livros/ggplot2/ só vai funcionar depois que o proxy entrar no `ekioacademy`, no lançamento. Depois do push, confirme que o deploy terminou e que as páginas alteradas respondem com o conteúdo novo.
 - Atualize a tabela de situação deste arquivo.
 
 ## Questões em aberto
 
 - **Subtítulo final.** O atual é provisório e deve ficar mais forte.
-- **Pesquisa OD.** Falta confirmar se podemos redistribuir. Essa resposta libera a abertura do `dadosgg` e o proxy em `ekio-academy`.
+- **Pesquisa OD.** Falta confirmar se podemos redistribuir. Essa resposta libera a abertura do `dadosgg` e o proxy em `ekioacademy`.
 - **Regras para rever no checador.** Argumentos com erro de digitação em `theme_sub_*()` só geram aviso, e `update_theme()` e `replace_theme()` escapam da regra de `theme()`. Tipografia e temas é o momento de decidir o conselho para essas duas funções.
