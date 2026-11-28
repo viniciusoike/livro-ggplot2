@@ -11,7 +11,7 @@ Atualize esta tabela ao terminar cada capítulo. A coluna "Origem" vem do coment
 | Início | Prefácio | Pronto | Novo |
 | Início | Do padrão ao gráfico pronto | A escrever | Novo |
 | Fundamentos | Colunas, Linhas, Dispersão, Distribuições | Prontos, com revisão completa da parte | Reescritos |
-| Comunicação | Escalas | Escrito e revisado, aguarda Vinicius, branch `escalas` | `6-scales-labels.qmd` (eixos e datas) |
+| Comunicação | Escalas | Pronto | `6-scales-labels.qmd` (eixos e datas) |
 | Comunicação | Cores | Próximo | `6-scales-labels.qmd` (cores) |
 | Comunicação | Texto e anotação | A escrever | `5-grafico-text.qmd` |
 | Comunicação | Tipografia e temas | A escrever | `7-themes-fonts.qmd` |
@@ -117,11 +117,11 @@ Ao fim de cada parte, um revisor lê a parte inteira, e fazemos outra rodada de 
 ### 6. Publicar
 
 - Faça commit e merge só quando Vinicius pedir. O commit leva `_freeze/`, porque o Netlify não roda R.
-- O push em `main` publica o site em produção. Depois do push, confirme que o deploy terminou e que as páginas alteradas respondem com o conteúdo novo.
+- O push em `main` publica o rascunho em livro-ggplot2.netlify.app, fora dos buscadores. O endereço academy.ekio.io/livros/ggplot2/ só vai funcionar depois que o proxy entrar no `ekioacademy`, no lançamento. Depois do push, confirme que o deploy terminou e que as páginas alteradas respondem com o conteúdo novo.
 - Atualize a tabela de situação deste arquivo.
 
 ## Questões em aberto
 
 - **Subtítulo final.** O atual é provisório e deve ficar mais forte.
-- **Pesquisa OD.** Falta confirmar se podemos redistribuir. Essa resposta libera a abertura do `dadosgg` e o proxy em `ekio-academy`.
+- **Pesquisa OD.** Falta confirmar se podemos redistribuir. Essa resposta libera a abertura do `dadosgg` e o proxy em `ekioacademy`.
 - **Regras para rever no checador.** Argumentos com erro de digitação em `theme_sub_*()` só geram aviso, e `update_theme()` e `replace_theme()` escapam da regra de `theme()`. Tipografia e temas é o momento de decidir o conselho para essas duas funções.

@@ -1,6 +1,7 @@
-# Served at academy.ekio.io/livros/ggplot2/ through a proxy rewrite in the
-# ekio-academy netlify.toml. Netlify does not run R: chapters render from
-# _freeze/, which is committed. Run `quarto render` locally before pushing.
+# Draft served at livro-ggplot2.netlify.app. At launch, a proxy rewrite in the
+# ekioacademy netlify.toml will serve it at academy.ekio.io/livros/ggplot2/.
+# Netlify does not run R: chapters render from _freeze/, which is committed.
+# Run `quarto render` locally before pushing.
 [build]
   command = "mkdir -p /tmp/quarto && curl -sL https://github.com/quarto-dev/quarto-cli/releases/download/v1.9.37/quarto-1.9.37-linux-amd64.tar.gz | tar -xz -C /tmp/quarto && /tmp/quarto/quarto-1.9.37/bin/quarto render"
   publish = "_book"
