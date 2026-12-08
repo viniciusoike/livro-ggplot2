@@ -1,7 +1,7 @@
 # A média que esconde o deslocamento {#sec-caso-deslocamento}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este estudo de caso vai reconstruir um gráfico em que a média esconde a distribuição do tempo de deslocamento, decisão por decisão, inclusive as que não deram certo.
 :::
 
 <!-- Origem: ekio-viz/R/charts/20_misleading_averages.R -->

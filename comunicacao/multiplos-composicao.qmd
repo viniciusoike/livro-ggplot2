@@ -1,7 +1,7 @@
 # Pequenos múltiplos e composição {#sec-multiplos}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de `facet_wrap()` e `facet_grid()`, escalas livres e da composição de gráficos com `patchwork`, com legendas e títulos compartilhados.
 :::
 
 <!-- Origem: 9-facets.qmd; composição com patchwork é nova -->

@@ -1,7 +1,7 @@
 # Lollipop e dumbbell {#sec-lollipop}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de segmentos, pontos e ordenação em dados longos, com uma alternativa às colunas quando os valores ficam longe do zero.
 :::
 
 <!-- Origem: 8-lollipop.qmd -->

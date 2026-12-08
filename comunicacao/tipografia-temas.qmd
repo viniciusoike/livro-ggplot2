@@ -1,7 +1,7 @@
 # Tipografia e temas {#sec-tipografia-temas}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de fontes, da hierarquia do texto e dos elementos do tema em detalhe, com `theme_sub_*()`, herança e as cores `ink`, `paper` e `accent`.
 :::
 
 <!-- Origem: 7-themes-fonts.qmd; aprofunda detalhes e personalização, e só antecipa o tema reutilizável, que fica em producao/tema-proprio.qmd -->

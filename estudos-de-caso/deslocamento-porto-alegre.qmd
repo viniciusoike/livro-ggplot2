@@ -1,7 +1,7 @@
 # Viagens longas em Porto Alegre {#sec-caso-porto-alegre}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este estudo de caso vai reconstruir um gráfico sobre as viagens longas em Porto Alegre, decisão por decisão, inclusive as que não deram certo.
 :::
 
 <!-- Origem: ekio-viz/R/charts/08_long_commutes_poa.R -->

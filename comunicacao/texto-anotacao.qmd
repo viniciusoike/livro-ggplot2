@@ -1,7 +1,7 @@
 # Texto e anotação {#sec-texto}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de títulos que afirmam o resultado, rótulos com `geom_text()`, rótulos sem sobreposição e linhas e faixas de referência.
 :::
 
 <!-- Origem: 5-grafico-text.qmd -->

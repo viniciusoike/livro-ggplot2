@@ -1,7 +1,7 @@
 # A história da inflação brasileira {#sec-caso-inflacao}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este estudo de caso vai reconstruir um gráfico sobre a história da inflação brasileira, decisão por decisão, inclusive as que não deram certo.
 :::
 
 <!-- Origem: restateinsight/posts/general-posts/2023-09-inflation/plot.R -->

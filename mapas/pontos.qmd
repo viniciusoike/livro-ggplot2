@@ -1,7 +1,7 @@
 # Mapas de pontos {#sec-mapas-pontos}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de mapas de pontos com `sf`, com zoom e rótulos.
 :::
 
 <!-- Origem: 12-1-mapas.qmd -->

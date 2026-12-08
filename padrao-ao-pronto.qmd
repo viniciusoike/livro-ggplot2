@@ -1,7 +1,7 @@
 # Do padrão ao gráfico pronto {#sec-padrao-pronto}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai levar um gráfico do padrão ao pronto, passo a passo, e revisar em poucas páginas a gramática do `ggplot2`.
 :::
 
 <!-- Origem: novo -->

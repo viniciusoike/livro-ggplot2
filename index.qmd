@@ -6,7 +6,7 @@ O caminho entre um gráfico padrão e um gráfico pronto passa por muitas decis�
 
 Os exemplos usam dados reais, principalmente brasileiros, guardados no pacote `dadosgg`. O código mostra toda a manipulação de dados, feita com o tidyverse, sem explicá-la. Quem precisar de uma introdução ao assunto pode começar por *R for Data Science*.
 
-O livro começa pelos gráficos mais usados no dia a dia e passa, em seguida, ao que vale para qualquer gráfico: escalas, cores, texto, temas e tamanhos. Depois, apresenta outros gráficos e mapas, e a parte de gráficos detalhados reconstrói casos complexos, decisão por decisão. O fim do livro mostra como reaproveitar um estilo em muitos gráficos.
+O livro começa pelos gráficos mais usados no dia a dia e passa, em seguida, ao que vale para qualquer gráfico: escalas, cores, texto, temas e tamanhos. Depois, apresenta outros gráficos e mapas, e a parte de gráficos detalhados reconstrói casos complexos, decisão por decisão. O fim do livro mostra como reaproveitar um estilo em muitos gráficos. Os capítulos saem um de cada vez. Os que ainda não foram escritos já aparecem no sumário, e cada um traz um resumo do que vai tratar.
 
 ## Instalação {.unnumbered}
 

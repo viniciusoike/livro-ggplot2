@@ -1,7 +1,7 @@
 # Tamanhos e medidas {#sec-tamanhos}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de `base_size`, pontos e milímetros, `linewidth`, margens e das dimensões do arquivo em `ggsave()`.
 :::
 
 <!-- Origem: novo -->

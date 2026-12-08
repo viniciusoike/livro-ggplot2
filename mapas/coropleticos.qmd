@@ -1,7 +1,7 @@
 # Mapas coropléticos {#sec-mapas-coropleticos}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de mapas coropléticos com `sf`, com a escolha das classes, zoom e rótulos.
 :::
 
 <!-- Origem: 12-2-mapas.qmd -->
