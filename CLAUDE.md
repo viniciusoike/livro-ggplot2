@@ -1,6 +1,6 @@
 # Livro de ggplot2
 
-Livro Quarto em português. O rascunho está publicado em livro-ggplot2.netlify.app, fora dos buscadores. No lançamento, ele passa a ser servido em academy.ekio.io/livros/ggplot2/ por um proxy no `netlify.toml` do `ekioacademy`, que ainda não existe. O plano editorial está em `_drafts/plano.md`. A situação dos capítulos e o ciclo de escrita e revisão estão em `_drafts/roteiro.md`. A pasta `_drafts/` fica só na máquina local, fora do git, porque o repositório é público.
+Livro Quarto em português. O rascunho está publicado em livro-ggplot2.netlify.app, fora dos buscadores. No lançamento, ele passa a ser servido em academy.ekio.io/livros/ggplot2/ por um proxy no `netlify.toml` do `ekioacademy`, que ainda não existe. Até lá, o `site-url` do `_quarto.yml` aponta para o Netlify, e no lançamento ele volta para o endereço da Academy. O plano editorial está em `_drafts/plano.md`. A situação dos capítulos e o ciclo de escrita e revisão estão em `_drafts/roteiro.md`. A pasta `_drafts/` fica só na máquina local, fora do git, porque o repositório é público.
 
 ## Regras do livro
 

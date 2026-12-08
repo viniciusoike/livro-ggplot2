@@ -1,7 +1,7 @@
 # Áreas e participação {#sec-areas}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de áreas empilhadas, da ordem dos grupos e de quando não empilhar.
 :::
 
 <!-- Origem: 10-grafico-de-area.qmd -->

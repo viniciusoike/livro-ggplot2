@@ -1,7 +1,7 @@
 # Tema próprio {#sec-tema-proprio}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai mostrar como construir e manter um tema próprio, reaproveitado em todos os gráficos, com `theme_ekio()` como exemplo.
 :::
 
 <!-- Origem: novo -->

@@ -9,7 +9,7 @@ book:
   title: "Gráficos profissionais com ggplot2"
   subtitle: "Do gráfico padrão ao gráfico pronto"
   author: "Vinicius Oike"
-  site-url: "https://academy.ekio.io/livros/ggplot2/"
+  site-url: "https://livro-ggplot2.netlify.app/"
   repo-url: "https://github.com/viniciusoike/livro-ggplot2"
   repo-actions: [edit, issue]
   favicon: assets/brand/favicon-32.png

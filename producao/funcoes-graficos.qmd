@@ -1,7 +1,7 @@
 # Funções de gráficos {#sec-funcoes-graficos}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai mostrar como escrever funções que produzem gráficos prontos, com as funções do `ekioplot` como exemplo.
 :::
 
 <!-- Origem: novo; funções do ekioplot como exemplo -->

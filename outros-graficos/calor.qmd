@@ -1,7 +1,7 @@
 # Gráficos de calor {#sec-calor}
 
 ::: {.callout-note}
-Capítulo em desenvolvimento.
+Em breve. Este capítulo vai tratar de `geom_tile()` em detalhe, com bordas, ordem e faixas, e da divisão de uma variável contínua em classes.
 :::
 
 <!-- Origem: 11-grafico-calor.qmd -->
