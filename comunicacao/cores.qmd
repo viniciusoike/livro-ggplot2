@@ -1,7 +1,367 @@
 # Cores {#sec-cores}
 
-::: {.callout-note}
-Capítulo em desenvolvimento.
-:::
-
 <!-- Origem: 6-scales-labels.qmd, seções sobre cores -->
+
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+library(forcats)
+library(patchwork)
+```
+
+```{r}
+#| label: setup-dados
+#| ref.label: !expr c("dados-anual", "dados-indices")
+#| include: false
+```
+
+O `ggplot2` escolhe a paleta pelo tipo da variável, sem saber a pergunta que o gráfico responde, e por isso a cor é a estética que mais pede decisões nossas. Usamos como exemplo uma pergunta sobre a inflação brasileira: em que anos cada grupo de preços subiu mais que o IPCA geral? A @fig-cores-final mostra que a inflação de comunicação ficou abaixo do índice geral em todos os 14 anos desde 2012, enquanto alimentação e bebidas teve a maior diferença média acima do índice.
+
+```{r}
+#| label: fig-cores-final
+#| echo: false
+#| fig-cap: "A inflação de comunicação ficou abaixo do IPCA em todos os anos de 2012 a 2025. Alimentação e bebidas, no topo, teve a maior diferença média e ficou acima do índice em 10 dos 14 anos."
+#| fig-alt: "Mapa de calor com os nove grupos do IPCA nas linhas e os anos de 2012 a 2025 nas colunas. Cada célula mostra a inflação anual do grupo menos a do IPCA geral, em uma escala que vai do azul, abaixo do índice, ao vermelho, acima dele, passando pelo branco. A linha de alimentação e bebidas, no topo, tem 10 das 14 células em tons de vermelho. A linha de comunicação, na base, tem todas as células em azul. Quatro células recebem o vermelho mais forte da escala, porque a diferença passa de 6 pontos: alimentação e bebidas em 2020, habitação em 2015, transportes em 2021 e vestuário em 2022. Pelo mesmo motivo, oito células recebem o azul mais forte, quatro delas na linha de comunicação. As pontas da legenda dizem menos 6 ou menos e mais 6 ou mais."
+#| fig-asp: 0.6
+ggplot(grupos_anual, aes(x = ano, y = grupo, fill = diferenca)) +
+  geom_tile(color = "white", linewidth = 0.8) +
+  scale_fill_distiller(
+    palette = "RdBu",
+    limits = c(-6, 6),
+    oob = scales::oob_squish,
+    breaks = seq(-6, 6, by = 3),
+    labels = c("≤ −6", "−3", "0", "+3", "≥ +6"),
+    guide = guide_colorbar(
+      theme = theme_sub_legend(
+        key.width = unit(12, "lines"),
+        key.height = unit(0.6, "lines")
+      )
+    )
+  ) +
+  scale_x_discrete(expand = expansion(0)) +
+  scale_y_discrete(expand = expansion(0)) +
+  labs(
+    title = "Comunicação ficou abaixo do IPCA em todos os anos desde 2012",
+    subtitle = "Inflação anual de cada grupo menos a do IPCA geral, em pontos percentuais",
+    x = NULL,
+    y = NULL,
+    fill = NULL,
+    caption = "Fonte: IBGE, via Sidra e Banco Central do Brasil."
+  ) +
+  theme_minimal() +
+  theme_sub_panel(grid = element_blank()) +
+  theme_sub_legend(
+    position = "top",
+    justification = "left",
+    location = "plot",
+    box.spacing = unit(4, "pt")
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
+  )
+```
+
+## Os dados
+
+A base `ipca_grupos` tem uma linha para cada mês e grupo do IPCA, de 2012 a 2025, com a variação dos preços do grupo e o seu peso no índice geral. Acumulamos as variações mensais em cada ano, multiplicando os fatores `1 + variacao / 100`, e fazemos a mesma conta com a base `ipca`, que traz o índice geral. Como ela começa em 1980, filtramos os meses a partir de 2012. A coluna `diferenca` subtrai a inflação geral da inflação de cada grupo, em pontos percentuais. As funções de manipulação usadas aqui estão em *R for Data Science*.
+
+```{r}
+#| label: dados-anual
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+library(forcats)
+
+acumulado <- function(variacao) 100 * (prod(1 + variacao / 100) - 1)
+
+ipca_anual <- ipca |>
+  filter(data >= as.Date("2012-01-01")) |>
+  mutate(ano = format(data, "%Y")) |>
+  summarise(geral = acumulado(variacao), .by = ano)
+
+grupos_anual <- ipca_grupos |>
+  mutate(ano = format(data, "%Y")) |>
+  summarise(variacao = acumulado(variacao), .by = c(ano, grupo)) |>
+  left_join(ipca_anual, join_by(ano)) |>
+  mutate(
+    diferenca = variacao - geral,
+    grupo = fct_reorder(grupo, diferenca, .fun = mean)
+  )
+
+grupos_anual
+```
+
+O ano fica guardado como texto, e assim cada ano vira uma categoria no eixo horizontal. A função `fct_reorder()` ordena os grupos pela diferença média. Como o eixo vertical cresce de baixo para cima, o grupo com a maior diferença média fica no topo.
+
+## O gráfico padrão
+
+Cada combinação de grupo e ano vira um retângulo, desenhado por `geom_tile()`, e a cor do retângulo mostra a inflação do grupo naquele ano. @sec-calor trata desse tipo de gráfico. Como ponto de partida, mapeamos a variação anual em `fill`.
+
+```{r}
+#| label: cores-padrao
+#| fig-alt: "Mapa de calor com os nove grupos do IPCA nas linhas e os anos nas colunas, colorido em um gradiente que vai do azul-escuro, para inflação baixa, ao azul-claro, para inflação alta. A maior parte das células fica em tons escuros e parecidos, e as poucas células claras estão em transportes em 2021, habitação em 2015 e vestuário em 2022."
+ggplot(grupos_anual, aes(x = ano, y = grupo, fill = variacao)) +
+  geom_tile()
+```
+
+O gráfico tem dois problemas. O primeiro é a paleta. O gradiente padrão vai do azul-escuro ao azul-claro, e a maior parte das células fica em tons escuros difíceis de separar. O segundo é a variável. Em anos de inflação alta, quase todos os grupos sobem muito, e a pergunta é quanto cada grupo ficou acima ou abaixo do índice geral naquele ano. A seção sobre a paleta sequencial mantém a variável e troca só a paleta, e a seção seguinte troca a variável.
+
+## Três tipos de paleta
+
+A paleta precisa combinar com a variável. Uma paleta **qualitativa** dá cores bem diferentes a categorias sem ordem, como os grupos do IPCA. Uma paleta **sequencial** ordena valores do menor ao maior, em geral do claro ao escuro, como a inflação anual. Uma paleta **divergente** parte de um ponto central, em branco ou cinza-claro, e escurece em direção a duas cores diferentes, uma para cada lado, como a diferença em relação ao índice geral, que pode ser positiva ou negativa.
+
+O `ggplot2` escolhe entre as duas primeiras pelo tipo da variável. Uma variável discreta recebe cores qualitativas, salvo os fatores ordenados, que recebem a viridis, e uma contínua recebe um gradiente sequencial. A paleta divergente nunca aparece por padrão, porque o pacote não sabe qual valor é o centro. Por isso, precisamos escolhê-la e informar o centro.
+
+As funções de escala seguem o padrão `scale_<estética>_<paleta>()`. A estética `fill` preenche áreas, como colunas e retângulos, e `color` pinta linhas, pontos e contornos. Cada família de paletas tem uma função por tipo de variável. Do ColorBrewer, `scale_fill_brewer()` serve para variáveis discretas, `scale_fill_distiller()` para contínuas e `scale_fill_fermenter()` para contínuas divididas em faixas. As paletas viridis seguem a mesma lógica, com `scale_fill_viridis_d()`, `scale_fill_viridis_c()` e `scale_fill_viridis_b()`.
+
+## Paleta sequencial
+
+As paletas viridis foram desenhadas para que a luminosidade cresça de forma contínua do início ao fim. Por isso, a ordem das cores se mantém em uma impressão em preto e branco e para leitores com daltonismo. Com `scale_fill_viridis_c()`, os valores baixos ficam em roxo-escuro, e os altos, em amarelo.
+
+```{r}
+#| label: cores-sequencial
+#| fig-alt: "O mesmo mapa de calor da inflação anual, agora com a paleta viridis, do roxo-escuro ao amarelo. As células de inflação alta ficam em verde e amarelo, com destaque para transportes em 2021, habitação em 2015 e vestuário em 2022."
+ggplot(grupos_anual, aes(x = ano, y = grupo, fill = variacao)) +
+  geom_tile() +
+  scale_fill_viridis_c()
+```
+
+A paleta agora separa bem os valores, e o gráfico mostra três picos. Transportes subiram 21% em 2021, habitação subiu 18% em 2015, e vestuário subiu 18% em 2022. Os dois primeiros picos, contudo, aconteceram em anos em que o IPCA geral passou de 10%. A paleta sequencial mostra o nível da inflação, e para responder à pergunta precisamos medir cada grupo em relação ao índice geral.
+
+## Paleta divergente
+
+Trocamos a variação pela coluna `diferenca`, que é positiva quando o grupo sobe mais que o IPCA e negativa quando sobe menos. Essa variável tem um centro, o zero, e por isso pede uma paleta divergente. A paleta `"RdBu"`, do ColorBrewer, vai do vermelho ao azul, passando pelo branco. Em `scale_fill_distiller()`, o argumento `direction` tem como padrão `-1`, que inverte a ordem da paleta. Assim, os valores altos ficam em vermelho, a cor que o leitor associa a calor e a alta.
+
+```{r}
+#| label: cores-divergente
+#| fig-alt: "Mapa de calor da diferença entre a inflação de cada grupo e a do IPCA geral, com a paleta do vermelho ao azul. As células próximas de zero aparecem em branco ou azul muito claro, e as poucas células vermelhas fortes estão em vestuário em 2022, transportes em 2021 e alimentação e bebidas em 2020."
+base <- ggplot(grupos_anual, aes(x = ano, y = grupo, fill = diferenca)) +
+  geom_tile()
+
+base + scale_fill_distiller(palette = "RdBu")
+```
+
+A paleta divergente só funciona quando o branco cai no valor central. A escala estica as cores entre o menor e o maior valor dos dados, que aqui vão de -8,7 a 12,2 pontos. O branco fica no meio desse intervalo, perto de 1,8. Por isso, 30 das 63 células em que o grupo subiu mais que o IPCA recebem tons azulados, como se o grupo tivesse ficado abaixo dele. Para centralizar o branco no zero, damos à escala limites simétricos.
+
+```{r}
+#| label: cores-simetrica
+#| fig-alt: "O mesmo mapa de calor com limites simétricos de -13 a 13. O branco agora corresponde a zero. A maior parte das células fica em tons muito claros de vermelho e de azul, e só algumas células têm cores fortes."
+base + scale_fill_distiller(palette = "RdBu", limits = c(-13, 13))
+```
+
+A função `scale_fill_gradient2()` também põe a cor central no zero, sem pedir limites. Ela fixa a cor central em `midpoint`, que tem zero como padrão, e mede os dois lados pela maior distância até o centro. Assim, valores à mesma distância do zero ficam à mesma distância da cor central, e o lado mais curto para antes da sua cor extrema. A escala interpola entre três cores, `low`, `mid` e `high`, e por padrão põe o vermelho nos valores baixos. Por isso, os argumentos `low` e `high` costumam precisar de troca.
+
+## Valores extremos
+
+Com os limites simétricos, o branco está no lugar certo, mas quase todas as células ficaram pálidas. A escala precisa ir até 13 pontos para caber os poucos valores grandes, e apenas 12 das 126 células passam de 6 pontos, para cima ou para baixo. As demais ficam espremidas no meio, em tons que mal se distinguem. Para dar contraste às diferenças comuns, estreitamos os limites para -6 e 6.
+
+Limites mais estreitos que os dados exigem um cuidado. Como @sec-escalas mostrou, uma escala contínua transforma em `NA` os valores fora dos limites, e as escalas de cor contínuas pintam os `NA` de cinza. O argumento `oob`, de *out of bounds*, decide o que fazer com esses valores, e `scales::oob_squish` os traz para o limite mais próximo. Assim, uma diferença de 12 pontos recebe a mesma cor que uma de 6, e o leitor deixa de distinguir as 12 células do extremo entre si. A perda vale a troca neste gráfico, porque a pergunta é se o grupo ficou acima ou abaixo do índice, e a legenda vai avisar o corte.
+
+```{r}
+#| label: cores-extremos
+#| fig-alt: "O mapa de calor com limites de -6 a 6 e valores fora deles trazidos para o extremo. Os tons ficam mais fortes, e a linha de comunicação aparece toda em azul, enquanto alimentação e bebidas aparece em tons de vermelho na maior parte dos anos."
+paleta <- scale_fill_distiller(
+  palette = "RdBu",
+  limits = c(-6, 6),
+  oob = scales::oob_squish
+)
+
+base + paleta
+```
+
+Agora as linhas contam a história. Alimentação e bebidas, no topo, fica vermelha na maior parte dos anos, e comunicação, na base, fica azul em todos eles. Nenhuma escala de cor permite ler o valor exato de uma célula. Dividir a escala em faixas, com `scale_fill_fermenter()`, diz ao leitor em que intervalo cada célula está, tema que @sec-calor aprofunda. Quando os valores exatos importam, uma tabela serve melhor.
+
+## A legenda de cores
+
+No mapa de calor, cada célula é um valor, e rotular as 126 células encheria o gráfico de números que competem com as cores. Nesse caso, a legenda é necessária. Nos gráficos com poucas séries, como em @sec-linhas, o rótulo direto costuma funcionar melhor, porque poupa o leitor de ir e voltar entre o dado e a chave de cores.
+
+Por padrão, a escala contínua usa uma barra de cores vertical e curta, à direita do painel. Ela rouba largura das células e, por ser curta, aproxima tons que o leitor precisa separar. Fazemos três mudanças. Fixamos as quebras a cada três pontos e escrevemos os rótulos à mão, com o sinal de mais nos valores positivos. Nas pontas, `≤ −6` e `≥ +6` avisam que a cor do extremo vale também para as diferenças maiores. A barra vai para cima do painel, onde fica horizontal e pode crescer. O título da legenda sai, porque o subtítulo vai dizer o que as cores medem.
+
+A posição vale para todas as legendas do gráfico e fica no tema. O tamanho da barra pertence a esta legenda, e por isso vai em `guide_colorbar()`, cujo argumento `theme` recebe `theme_sub_legend()`. Com `justification = "left"` e `location = "plot"`, a barra se alinha à margem esquerda do gráfico, como o título em @sec-colunas.
+
+```{r}
+#| label: cores-legenda
+#| fig-alt: "O mapa de calor com a barra de cores na horizontal, acima do painel, com marcas em menos 6 ou menos, menos 3, 0, mais 3 e mais 6 ou mais."
+paleta <- scale_fill_distiller(
+  palette = "RdBu",
+  limits = c(-6, 6),
+  oob = scales::oob_squish,
+  breaks = seq(-6, 6, by = 3),
+  labels = c("≤ −6", "−3", "0", "+3", "≥ +6"),
+  guide = guide_colorbar(
+    theme = theme_sub_legend(
+      key.width = unit(12, "lines"),
+      key.height = unit(0.6, "lines")
+    )
+  )
+)
+
+base +
+  paleta +
+  labs(fill = NULL) +
+  theme_sub_legend(position = "top", justification = "left", location = "plot")
+```
+
+## Muitas categorias
+
+Uma paleta qualitativa funciona com poucas categorias. Para mostrar o limite, voltamos aos dados mensais e calculamos um número-índice para cada grupo, com dezembro de 2011 igual a 100.
+
+```{r}
+#| label: dados-indices
+indices <- ipca_grupos |>
+  mutate(indice = 100 * cumprod(1 + variacao / 100), .by = grupo)
+```
+
+Com nove grupos, o padrão dá a cada linha um tom diferente, mas tons vizinhos no círculo de cores, como os dois verdes ou o lilás e o rosa, ficam parecidos. A legenda lista os grupos em ordem alfabética, enquanto as linhas terminam em outra ordem, e o leitor precisa conferir cor por cor.
+
+```{r}
+#| label: cores-linhas-padrao
+#| fig-alt: "Gráfico com nove linhas coloridas, uma para cada grupo do IPCA, de 2012 a 2025, com legenda à direita. Várias linhas têm cores parecidas e se cruzam entre 150 e 250."
+linhas_grupos <- ggplot(indices, aes(x = data, y = indice, color = grupo)) +
+  geom_line() +
+  labs(x = NULL, y = NULL)
+
+linhas_grupos
+```
+
+Trocar a paleta não resolve, como mostra a @fig-cores-paletas. As funções abaixo aplicam uma paleta viridis, a `"Set1"` do ColorBrewer e uma paleta do pacote `MetBrewer`, inspirada no pintor Charles Demuth. A função `met.brewer()` devolve um vetor de cores, que entra em `scale_color_manual()`. O pacote também traz funções de escala próprias, mas a versão discreta, `scale_color_met_d()`, usa um argumento que o `ggplot2` 3.5.0 tornou obsoleto, e este livro trata usos obsoletos como erro. A mesma solução serve para qualquer pacote que devolva um vetor de cores.
+
+```{r}
+#| label: cores-paletas-codigo
+#| eval: false
+linhas_grupos + scale_color_viridis_d()
+linhas_grupos + scale_color_brewer(palette = "Set1")
+linhas_grupos + scale_color_manual(values = MetBrewer::met.brewer("Demuth", 9))
+```
+
+```{r}
+#| label: fig-cores-paletas
+#| echo: false
+#| fig-cap: "As nove linhas com três paletas. Em todas, algumas cores ficam próximas demais para identificar o grupo."
+#| fig-alt: "Três gráficos de linha lado a lado com os mesmos nove grupos, sem legenda, coloridos com as paletas viridis, Set1 e Demuth. Em cada um, há pares de linhas com cores parecidas."
+#| fig-asp: 0.35
+plot_paleta <- function(escala, titulo) {
+  plot <- linhas_grupos +
+    escala +
+    labs(title = titulo) +
+    theme_minimal() +
+    theme_sub_legend(position = "none") +
+    theme_sub_axis(text = element_blank())
+  return(plot)
+}
+
+plot_paleta(scale_color_viridis_d(), "viridis") +
+  plot_paleta(scale_color_brewer(palette = "Set1"), "Set1") +
+  plot_paleta(
+    scale_color_manual(values = MetBrewer::met.brewer("Demuth", 9)),
+    "Demuth"
+  )
+```
+
+Com nove grupos, nenhuma das paletas dá a cada um uma cor fácil de identificar. A saída é usar a cor só para os grupos que o texto discute e deixar os demais em cinza, como contexto. As linhas cinza continuam no gráfico e mostram onde os grupos em destaque estão em relação aos outros.
+
+Para isso, usamos duas camadas. A primeira desenha todos os grupos com uma cor fixa, fora do `aes()`, e dispensa a escala. A segunda desenha só os grupos em destaque, com a cor mapeada. Entre camadas, a que vem depois fica por cima, e dentro de uma mesma camada vale a ordem dos grupos, como @sec-linhas mostrou. A escala lista apenas as duas cores em destaque. Elas repetem os extremos da paleta `"RdBu"`, porque alimentação e bebidas terminou acima do índice geral, e comunicação, abaixo dele. Os rótulos no fim das linhas dispensam a legenda, como em @sec-linhas, e as quebras do eixo seguem o mesmo capítulo.
+
+```{r}
+#| label: cores-cinza
+#| fig-alt: "Gráfico com nove linhas de 2012 a 2025. Sete linhas são cinza-claras e finas. A linha de alimentação e bebidas, em vermelho, termina no ponto mais alto, perto de 260, e a de comunicação, em azul, termina no ponto mais baixo, perto de 120. Cada linha em destaque tem o nome do grupo na sua cor, ao lado do fim da linha."
+destaques <- c("Alimentação e bebidas" = "#B2182B", "Comunicação" = "#2166AC")
+
+ggplot(indices, aes(x = data, y = indice, group = grupo)) +
+  geom_line(color = "gray75", linewidth = 0.5) +
+  geom_line(
+    data = \(dados) filter(dados, grupo %in% names(destaques)),
+    aes(color = grupo),
+    linewidth = 0.9
+  ) +
+  geom_text(
+    data = \(dados) {
+      filter(dados, grupo %in% names(destaques), data == max(data))
+    },
+    aes(label = grupo, color = grupo),
+    hjust = 0,
+    nudge_x = 60,
+    size = 10,
+    size.unit = "pt"
+  ) +
+  scale_color_manual(values = destaques, guide = "none") +
+  scale_x_date(
+    breaks = seq(as.Date("2013-01-01"), as.Date("2025-01-01"), by = "4 years"),
+    date_labels = "%Y",
+    expand = expansion(mult = c(0.02, 0.25))
+  ) +
+  labs(x = NULL, y = "Índice: dezembro de 2011 = 100") +
+  theme_minimal() +
+  theme_sub_panel(grid.major.x = element_blank(), grid.minor = element_blank())
+```
+
+## Cores para todos os leitores
+
+Entre pessoas de ascendência norte-europeia, cerca de 1 em cada 12 homens e 1 em cada 200 mulheres confunde o vermelho com o verde, a deficiência mais comum na visão de cores. Por isso, evitamos paletas que dependem desse contraste, como a `"RdYlGn"` do ColorBrewer. A `"RdBu"` do mapa de calor e as paletas viridis continuam legíveis para quem tem essa deficiência. O site do ColorBrewer marca as paletas seguras, e o `MetBrewer` lista as suas em `MetBrewer::colorblind_palettes`, que inclui a Demuth.
+
+Além de escolher a paleta, evitamos deixar a cor sozinha. No gráfico de linhas, os rótulos dizem o nome de cada grupo em destaque, e a posição das linhas mostra a ordem. No mapa de calor, a cor é o único canal para o valor de cada célula. A `"RdBu"` separa os dois lados para quem confunde vermelho e verde, mas em preto e branco o azul e o vermelho de mesma intensidade ficam quase iguais. Nesse caso, o título e o texto alternativo da figura carregam o resultado principal, e uma tabela ou rótulos nas células são a alternativa quando cada valor importa.
+
+## Cores para o trabalho
+
+Em uma empresa, vale escolher as cores uma vez e reaproveitá-las em todos os gráficos. No R, a paleta vira um vetor nomeado, como `paleta_empresa <- c(principal = "#1F4E79", destaque = "#C8102E", contexto = "gray70")`, e o código passa a dizer `paleta_empresa[["destaque"]]` em vez de um código hexadecimal. Esse vetor entra em `scale_color_manual()` e `scale_fill_manual()`, como os destaques do gráfico de linhas. O [guia de cores da Datawrapper](https://www.datawrapper.de/blog/colors-for-data-vis-style-guides) mostra como várias redações e organizações montaram as suas paletas, e @sec-tema-proprio leva a paleta para dentro de um tema próprio.
+
+## Textos e tema
+
+O título afirma o resultado, como @sec-texto detalha, e o subtítulo diz o que as cores medem e em que unidade.
+
+No tema, partimos de `theme_minimal()` e retiramos a grade, que só cruzaria os retângulos. O argumento `box.spacing` aproxima a legenda do painel. Fora do tema, as bordas brancas, com `color = "white"` e `linewidth = 0.8` em `geom_tile()`, separam as células, e @sec-calor trata delas. A expansão zero nas duas escalas discretas, tema de @sec-escalas, encosta os nomes dos grupos e os anos nos retângulos.
+
+```{r}
+#| label: cores-tema
+#| fig-alt: "A versão final do mapa de calor, com bordas brancas entre as células, legenda acima do painel e título, subtítulo e fonte alinhados à margem esquerda."
+#| fig-asp: 0.6
+ggplot(grupos_anual, aes(x = ano, y = grupo, fill = diferenca)) +
+  geom_tile(color = "white", linewidth = 0.8) +
+  paleta +
+  scale_x_discrete(expand = expansion(0)) +
+  scale_y_discrete(expand = expansion(0)) +
+  labs(
+    title = "Comunicação ficou abaixo do IPCA em todos os anos desde 2012",
+    subtitle = "Inflação anual de cada grupo menos a do IPCA geral, em pontos percentuais",
+    x = NULL,
+    y = NULL,
+    fill = NULL,
+    caption = "Fonte: IBGE, via Sidra e Banco Central do Brasil."
+  ) +
+  theme_minimal() +
+  theme_sub_panel(grid = element_blank()) +
+  theme_sub_legend(
+    position = "top",
+    justification = "left",
+    location = "plot",
+    box.spacing = unit(4, "pt")
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    caption.position = "plot",
+    caption = element_text(hjust = 0)
+  )
+```
+
+## Juntando tudo
+
+O código abaixo produz a @fig-cores-final. Cada trecho veio de uma seção anterior.
+
+```{r}
+#| label: cores-final-codigo
+#| ref.label: "fig-cores-final"
+#| eval: false
+```
+
+## Exercícios
+
+1. Refaça a @fig-cores-final com `scale_fill_gradient2()`, sem `limits`, trocando `low` e `high` para manter o vermelho acima do índice geral. O que acontece com o lado mais curto da escala?
+2. Troque a escala da @fig-cores-final por `scale_fill_fermenter()`, com quebras em -6, -3, 0, 3 e 6. O que o leitor ganha e o que perde?
+3. No gráfico de linhas, destaque transportes e vestuário e escreva um título que diga o que as duas linhas mostram.
+4. Calcule a diferença entre a inflação acumulada de cada grupo e a do IPCA geral de 2012 a 2025 e faça um gráfico de colunas horizontais. Colorir as colunas pelo sinal da diferença acrescenta alguma informação?
+5. Monte uma paleta para a sua empresa ou instituição, com uma cor principal, uma de destaque e um cinza, e refaça o gráfico de linhas com ela.

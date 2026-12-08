@@ -33,6 +33,7 @@ Bases pesadas ou que já têm função de download, como as malhas do `geobr`, f
 |---|---|
 | `zonas_od` (Pesquisa OD 2017) | No pacote |
 | `energia`, `selic` e `ipca` (Banco Central) | No pacote |
+| `ipca_grupos` (IBGE, Sidra) | No pacote |
 | Outras séries do Banco Central e do IBGE | A incluir, cobrem destaques, áreas e calor |
 | Projeções populacionais (`wpp_brazil.csv`) | A incluir, após confirmar a licença |
 | Penn World Table | A incluir, após confirmar a licença |
