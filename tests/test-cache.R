@@ -2,7 +2,7 @@
 
 library(testthat)
 
-source(here::here("_drafts", "atualizar-cache.R"))
+source(here::here("scripts", "atualizar-cache.R"))
 
 test_that("each call writes one rds with its name", {
   dir <- withr::local_tempdir()

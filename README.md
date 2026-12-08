@@ -2,7 +2,7 @@
 
 Este repositório guarda o livro de ggplot2 da EKIO Academy, em português, para quem já programa em R e quer chegar a gráficos prontos para o trabalho.
 
-**Em desenvolvimento.** Só o capítulo de colunas segue a estrutura nova, descrita em `_drafts/estrutura.md`. O capítulo de dispersão ainda será reescrito, e os demais são esboços.
+**Em desenvolvimento.** Os capítulos são publicados à medida que ficam prontos, e os que ainda não foram escritos aparecem no sumário como esboços. Leia o rascunho em [livro-ggplot2.netlify.app](https://livro-ggplot2.netlify.app).
 
 ## Como renderizar
 
