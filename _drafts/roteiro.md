@@ -12,8 +12,8 @@ Atualize esta tabela ao terminar cada capítulo. A coluna "Origem" vem do coment
 | Início | Do padrão ao gráfico pronto | A escrever | Novo |
 | Fundamentos | Colunas, Linhas, Dispersão, Distribuições | Prontos, com revisão completa da parte | Reescritos |
 | Comunicação | Escalas | Pronto | `6-scales-labels.qmd` (eixos e datas) |
-| Comunicação | Cores | Próximo | `6-scales-labels.qmd` (cores) |
-| Comunicação | Texto e anotação | A escrever | `5-grafico-text.qmd` |
+| Comunicação | Cores | Pronto | `6-scales-labels.qmd` (cores) |
+| Comunicação | Texto e anotação | Próximo | `5-grafico-text.qmd` |
 | Comunicação | Tipografia e temas | A escrever | `7-themes-fonts.qmd` |
 | Comunicação | Tamanhos e medidas | A escrever | Novo |
 | Comunicação | Pequenos múltiplos e composição | A escrever | `9-facets.qmd`, e `patchwork` é novo |

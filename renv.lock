@@ -122,6 +122,24 @@
       "Maintainer": "Brian Ripley <Brian.Ripley@R-project.org>",
       "Repository": "CRAN"
     },
+    "MetBrewer": {
+      "Package": "MetBrewer",
+      "Version": "0.2.0",
+      "Source": "Repository",
+      "Type": "Package",
+      "Title": "Color Palettes Inspired by Works at the Metropolitan Museum of Art",
+      "Author": "Blake Robert Mills",
+      "Maintainer": "Blake Robert Mills <blakerobertmills@gmail.com>",
+      "Description": "Palettes Inspired by Works at the Metropolitan Museum of Art in New York. Currently contains over 50 color schemes and checks for colorblind-friendliness of palettes. Colorblind accessibility checked using the '{colorblindcheck} package by Jakub Nowosad'<https://jakubnowosad.com/colorblindcheck/>.",
+      "Imports": [
+        "ggplot2"
+      ],
+      "License": "CC0",
+      "Encoding": "UTF-8",
+      "RoxygenNote": "7.1.2",
+      "NeedsCompilation": "no",
+      "Repository": "CRAN"
+    },
     "R6": {
       "Package": "R6",
       "Version": "2.6.1",
@@ -969,7 +987,7 @@
       "RemoteUsername": "viniciusoike",
       "RemoteRepo": "dadosgg",
       "RemoteRef": "main",
-      "RemoteSha": "d97668d7c4ed1f52c8c7b50fd2ef26c3f9e69bb9"
+      "RemoteSha": "99135503198ba82565994ef47bd7dccdc87c776f"
     },
     "dbplyr": {
       "Package": "dbplyr",

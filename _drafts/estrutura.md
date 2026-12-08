@@ -13,14 +13,14 @@ O livro ensina as decisões e os detalhes que transformam um gráfico padrão em
 | Fundamentos | Dispersão | Sobreposição, tamanho e formato dos pontos, tendência, rótulo de pontos selecionados |
 | Fundamentos | Distribuições | `bins` e `binwidth`, `after_stat()`, densidade, boxplot, comparar grupos |
 | Comunicação | Escalas | Quebras, limites, `expansion()`, transformações, datas, números em formato brasileiro |
-| Comunicação | Cores | Paletas discretas, contínuas e divergentes, cinza para contexto, legenda ou rótulo direto |
+| Comunicação | Cores | Paletas qualitativas, sequenciais e divergentes, centro e limites da escala divergente, `oob`, cinza para contexto, legenda ou rótulo direto, daltonismo |
 | Comunicação | Texto e anotação | Títulos que afirmam o resultado, `geom_text()`, rótulos sem sobreposição, linhas e faixas de referência |
 | Comunicação | Tipografia e temas | Fontes, hierarquia do texto, elementos do tema em detalhe, `theme()` e `theme_sub_*()`, herança, `ink`, `paper`, `accent`, personalização de um gráfico |
 | Comunicação | Tamanhos e medidas | `base_size`, pontos e milímetros, `linewidth`, margens, dimensões em `ggsave()` |
 | Comunicação | Pequenos múltiplos e composição | `facet_wrap()`, `facet_grid()`, escalas livres, `patchwork`, legendas e títulos compartilhados |
 | Outros gráficos | Lollipop e dumbbell | Segmentos e ordenação em dados longos |
 | Outros gráficos | Áreas e participação | Empilhamento, ordem dos grupos, quando não empilhar |
-| Outros gráficos | Calor | `geom_tile()`, discretizar variável contínua |
+| Outros gráficos | Calor | `geom_tile()` em detalhe (bordas, ordem, faixas), discretizar variável contínua. Cores já usa um mapa de calor divergente com o IPCA por grupo, então Calor usa outros dados |
 | Mapas | Pontos e coropléticos | `sf`, classes, zoom e rótulos em mapas |
 | Gráficos detalhados | Inflação, waffle, PIB mundial, média do deslocamento e Porto Alegre | Todas as decisões de um gráfico complexo, inclusive as que falharam |
 | Produção | Tema próprio e funções de gráficos | O tema como ativo reutilizável, como construí-lo e mantê-lo, funções de gráficos, com `ekioplot` como exemplo |
