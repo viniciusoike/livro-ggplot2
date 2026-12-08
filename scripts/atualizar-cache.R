@@ -1,7 +1,7 @@
 # Regenerate the heavy data the book loads with a hidden read_rds(). Each call
 # below must match the one its chapter shows with eval: false. Run it after
 # updating geobr, because a broken call here means a broken call in the book.
-# Usage: Rscript _drafts/atualizar-cache.R
+# Usage: Rscript scripts/atualizar-cache.R
 
 library(cli)
 
