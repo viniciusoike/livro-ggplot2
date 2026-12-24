@@ -91,6 +91,10 @@ knitr:
     dev: ragg_png
     dpi: 200
 
+filters:
+  - path: assets/filters/figura-antes-do-codigo.lua
+    at: pre-ast
+
 format:
   html:
     theme:

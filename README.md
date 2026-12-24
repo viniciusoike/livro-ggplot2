@@ -21,4 +21,4 @@ Rscript -e 'testthat::test_dir("tests")'
 
 ## Licença
 
-O texto usa a licença CC BY-NC-SA 4.0 (`LICENSE`), e o código usa a licença MIT (`LICENSE-CODE`).
+O texto usa a licença CC BY-NC-SA 4.0 (`LICENSE`), e o código usa a licença MIT (`LICENSE-CODE`). As fontes em `fontes/` usam a SIL Open Font License 1.1, com o texto de cada licença na mesma pasta.
