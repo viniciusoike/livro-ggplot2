@@ -21,7 +21,11 @@ checador; corrija a skill.
 - Títulos ficam em `labs()`, nunca em `xlab()`, `ylab()` ou `ggtitle()`.
 - Use `linewidth` em linhas e bordas, e `transform` nas escalas.
 - Guias recebem `theme = theme_sub_legend(...)`.
-- Use `set_theme()`, `get_theme()` e `update_theme()`.
+- Para mudar o tema padrão, some ao atual e grave de novo, como em
+  `set_theme(get_theme() + theme_sub_panel(...))`. O checador recusa nomes
+  como `axis.text.x` em `update_theme()` e `replace_theme()`.
+- O checador também aponta argumentos desconhecidos em `theme_sub_*()`, porque
+  o `ggplot2` só avisa e o livro esconde os avisos.
 - Troque x e y em vez de usar `coord_flip()`, e use `coord_radial()` no lugar
   de `coord_polar()`.
 - Use `after_stat()`, `size.unit = "pt"` e `margin_auto()`.
