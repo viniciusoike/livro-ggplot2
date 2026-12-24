@@ -16,7 +16,8 @@ Para acompanhar o livro, instale os pacotes abaixo. O `dadosgg` traz as bases do
 #| eval: false
 install.packages(c(
   "ggplot2", "dplyr", "tidyr", "forcats", "patchwork", "scales", "stringr",
-  "ggrepel", "MetBrewer", "pak"
+  "ggrepel", "ggtext", "MetBrewer", "ragg", "systemfonts",
+  "here", "pak"
 ))
 pak::pak("viniciusoike/dadosgg")
 ```

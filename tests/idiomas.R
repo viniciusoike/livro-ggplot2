@@ -61,8 +61,8 @@ import::from(utils, getParseData, getParseText)
   borders = "borders(): use annotation_borders()",
   is.ggplot = "is.ggplot(): use is_ggplot()",
   theme_set = "theme_set(): use set_theme()",
-  theme_update = "theme_update(): use update_theme()",
-  theme_replace = "theme_replace(): use replace_theme()",
+  theme_update = "theme_update(): use set_theme(get_theme() + ...)",
+  theme_replace = "theme_replace(): use set_theme(get_theme() %+replace% ...)",
   theme_get = "theme_get(): use get_theme()",
   last_plot = "last_plot(): use get_last_plot()",
   layer_data = "layer_data(): use get_layer_data()",
@@ -277,17 +277,42 @@ check_size_pt <- function(pd, args) {
 check_flat_theme <- function(args) {
   flat <- filter(
     args,
-    fun == "theme",
+    fun %in% c("theme", "update_theme", "replace_theme"),
     str_detect(arg, .subtheme_prefixes),
     !str_detect(arg, .no_subtheme)
   )
   component <- str_extract(flat$arg, "^[a-z]+")
+  replacement <- if_else(
+    flat$fun == "theme",
+    str_glue("theme_sub_{component}*()"),
+    str_glue("set_theme(get_theme() + theme_sub_{component}*())")
+  )
   return(tibble(
     line = flat$line,
-    rule = str_glue(
-      "convenção do livro: troque {flat$arg} por theme_sub_{component}*()"
-    ) |>
-      as.character()
+    rule = as.character(
+      str_glue("convenção do livro: troque {flat$arg} por {replacement}")
+    )
+  ))
+}
+
+# ggplot2 only warns about these, and the book hides warnings from the page.
+check_unknown_subtheme <- function(args) {
+  subthemes <- filter(
+    args,
+    str_detect(fun, "^theme_sub_"),
+    # .arg_rules already names the replacement of title.align and text.align.
+    !str_detect(arg, "\\.align$"),
+    fun %in% getNamespaceExports("ggplot2")
+  )
+  is_known <- map2(subthemes$fun, subthemes$arg, function(fun, arg) {
+    return(arg %in% names(formals(getExportedValue("ggplot2", fun))))
+  })
+  hits <- subthemes[!as.logical(unlist(is_known)), ]
+  return(tibble(
+    line = hits$line,
+    rule = as.character(
+      str_glue("{hits$arg}: argumento desconhecido em {hits$fun}()")
+    )
   ))
 }
 
@@ -474,6 +499,7 @@ check_code <- function(code, evaluated = TRUE) {
     check_value_rules(args),
     check_size_pt(pd, args),
     check_flat_theme(args),
+    check_unknown_subtheme(args),
     check_margin(pd, calls),
     check_fun_rules(calls),
     check_group_by(pd, calls),

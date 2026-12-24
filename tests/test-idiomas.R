@@ -239,6 +239,39 @@ test_that("settings without a subtheme stay in theme()", {
   }
 })
 
+test_that("flat elements in update_theme() and replace_theme() are flagged", {
+  found <- rules_in("update_theme(axis.text.x = element_blank())")
+  expect_match(found, "convenção do livro")
+  expect_match(found, "set_theme(get_theme() + ", fixed = TRUE)
+  expect_match(
+    rules_in("replace_theme(legend.position = 'top')"),
+    "theme_sub_legend"
+  )
+  expect_length(rules_in("update_theme(text = element_text(size = 12))"), 0)
+})
+
+test_that("old names of the default theme functions point to set_theme()", {
+  expect_match(rules_in("theme_update(a = 1)"), "set_theme")
+  expect_match(rules_in("theme_replace(a = 1)"), "%+replace%", fixed = TRUE)
+})
+
+test_that("unknown theme_sub_*() arguments are flagged", {
+  found <- rules_in("theme_sub_panel(grd = element_blank())")
+  expect_match(found, "grd")
+  expect_match(found, "theme_sub_panel")
+  expect_match(
+    rules_in("theme_sub_axis_x(text.x = element_blank())"),
+    "text.x"
+  )
+  expect_length(
+    rules_in("theme_sub_panel(grid.major.x = element_blank())"),
+    0
+  )
+  expect_length(rules_in("theme_sub_strip(text.x = element_blank())"), 0)
+  expect_match(rules_in("ggplot2::theme_sub_panel(grd = 1)"), "grd")
+  expect_length(rules_in("theme_sub_legend(title.align = 0.5)"), 1)
+})
+
 test_that("subtheme calls pass", {
   expect_length(rules_in("theme_sub_axis_x(text = element_blank())"), 0)
   expect_length(rules_in("theme_sub_panel(grid = element_blank())"), 0)

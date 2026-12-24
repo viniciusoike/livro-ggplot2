@@ -1,7 +1,1329 @@
 # Tipografia e temas {#sec-tipografia-temas}
 
-::: {.callout-note}
-Em breve. Este capítulo vai tratar de fontes, da hierarquia do texto e dos elementos do tema em detalhe, com `theme_sub_*()`, herança e as cores `ink`, `paper` e `accent`.
+<!-- Origem: 7-themes-fonts.qmd -->
+
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+
+# The files in fontes/ make the render independent of the installed fonts.
+systemfonts::add_fonts(
+  list.files(here::here("fontes"), pattern = "\\.ttf$", full.names = TRUE)
+)
+```
+
+```{r}
+#| label: setup-dados
+#| ref.label: "dados-juros"
+#| include: false
+```
+
+O tema reúne tudo o que aparece no gráfico e não depende dos dados, como as fontes, a grade, as margens e a posição da legenda. Nos capítulos anteriores, ajustamos o tema aos poucos, sempre que um gráfico pedia. Este capítulo mostra como essas peças se encaixam e trata das duas escolhas que mais mudam a aparência de um gráfico, as fontes e as cores do próprio tema. Usamos como exemplo uma pergunta sobre a política monetária brasileira: quanto a Selic subiu para conter a inflação depois da pandemia? A @fig-tema-final mostra que a taxa passou de 2% para 13,75% entre março de 2021 e agosto de 2022, em 12 altas seguidas.
+
+```{r}
+#| label: fig-tema-final
+#| echo: false
+#| fig-cap: "A Selic passou de 2% para 13,75% em 12 altas seguidas, de março de 2021 a agosto de 2022."
+#| fig-alt: "Gráfico com duas linhas, de 2015 a 2025. A meta da Selic, em vermelho e em degraus, começa em 12,25%, cai até 2% em 2020, sobe a 13,75% em 2022 e termina em 15%. A inflação acumulada em 12 meses, em cinza, começa perto de 7%, atinge o pico de 12,1% em abril de 2022 e termina em 4,3%. Uma faixa cinza-clara, com a nota 12 altas seguidas em itálico, marca o período de março de 2021 a agosto de 2022, em que a Selic sobe de 2% a 13,75%. O título está em negrito, com uma fonte serifada, e os demais textos usam uma fonte sem serifa, em tons de cinza."
+ggplot(juros, aes(x = data)) +
+  geom_rect(
+    data = periodo,
+    aes(
+      xmin = inicio,
+      xmax = fim,
+      fill = from_theme(scales::col_mix(ink, paper, 0.92))
+    ),
+    ymin = -Inf,
+    ymax = Inf,
+    inherit.aes = FALSE
+  ) +
+  geom_text(
+    data = periodo,
+    aes(
+      x = inicio + (fim - inicio) / 2,
+      y = I(0.97),
+      color = from_theme(scales::col_mix(ink, paper, 0.35))
+    ),
+    label = "12 altas\nseguidas",
+    vjust = 1,
+    lineheight = 0.95,
+    size = 10,
+    size.unit = "pt",
+    fontface = "italic",
+    inherit.aes = FALSE
+  ) +
+  geom_line(
+    aes(
+      y = inflacao,
+      color = from_theme(scales::col_mix(ink, paper, 0.35))
+    ),
+    linewidth = 0.7
+  ) +
+  geom_step(aes(y = selic, color = from_theme(accent)), linewidth = 1) +
+  geom_text(
+    data = ultimo,
+    aes(
+      y = inflacao,
+      color = from_theme(scales::col_mix(ink, paper, 0.35))
+    ),
+    label = "Inflação",
+    hjust = 0,
+    nudge_x = 45,
+    size = 10,
+    size.unit = "pt"
+  ) +
+  geom_text(
+    data = ultimo,
+    aes(y = selic, color = from_theme(accent)),
+    label = "Selic",
+    hjust = 0,
+    nudge_x = 45,
+    size = 10,
+    size.unit = "pt",
+    fontface = "bold"
+  ) +
+  scale_x_date(
+    breaks = seq(as.Date("2015-01-01"), as.Date("2025-01-01"), by = "2 years"),
+    date_labels = "%Y",
+    expand = expansion(mult = c(0.01, 0.12))
+  ) +
+  scale_y_continuous(
+    breaks = c(0, 5, 10, 15),
+    limits = c(0, NA),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+  labs(
+    title = "Selic subiu de 2% a 13,75% para conter a inflação",
+    subtitle = "Meta da Selic no fim do mês e IPCA acumulado em 12 meses, em %",
+    x = NULL,
+    y = NULL,
+    caption = "Fonte: Banco Central do Brasil e IBGE."
+  ) +
+  theme_minimal(base_family = "Lato", ink = "gray10", accent = "#C8102E") +
+  theme_sub_panel(
+    grid.major.x = element_blank(),
+    grid.minor = element_blank()
+  ) +
+  theme_sub_axis(text = element_text(size = 10, color = "gray40")) +
+  theme_sub_axis_x(
+    line = element_line(color = "gray40", linewidth = 0.4),
+    ticks = element_line(color = "gray40", linewidth = 0.4)
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    title = element_text(family = "Lora", face = "bold", size = 16),
+    subtitle = element_text(size = 12, color = "gray35"),
+    caption.position = "plot",
+    caption = element_text(
+      size = 10,
+      color = "gray40",
+      hjust = 0,
+      margin = margin(t = 10)
+    )
+  )
+```
+
+## Os dados
+
+A base `ipca` traz o número-índice dos preços em cada mês, e a inflação acumulada em 12 meses compara cada mês com o mesmo mês do ano anterior. A base `selic` tem uma linha para cada mudança da meta, então buscamos, para cada mês, a última meta em vigor antes do mês seguinte. O `join_by()` com `closest()` faz essa busca.
+
+```{r}
+#| label: dados-juros
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+
+juros <- ipca |>
+  mutate(
+    inflacao = 100 * (indice / lag(indice, 12) - 1),
+    mes_seguinte = lead(data, default = max(data) + 31)
+  ) |>
+  filter(data >= as.Date("2015-01-01")) |>
+  left_join(
+    rename(selic, vigencia = data),
+    join_by(closest(mes_seguinte > vigencia))
+  ) |>
+  select(data, inflacao, selic = meta)
+
+periodo <- juros |>
+  filter(
+    selic > lag(selic),
+    between(data, as.Date("2021-01-01"), as.Date("2022-12-31"))
+  ) |>
+  summarise(inicio = min(data), fim = max(data), altas = n())
+
+ultimo <- slice_max(juros, data)
+
+periodo
+```
+
+A tabela `periodo` traz o ciclo de alta, da primeira à última elevação da Selic, e serve para desenhar a faixa do gráfico. Nesse intervalo, a inflação chegou a 12,1%, em abril de 2022, e depois recuou. O recuo também refletiu o corte de impostos sobre combustíveis e energia em meados de 2022, então o gráfico não mede sozinho o efeito dos juros. A Selic voltou a subir em setembro de 2024 e chegou a 15% em 2025, em outro ciclo, que fica fora da faixa.
+
+## O gráfico padrão
+
+Os capítulos anteriores já ensinaram tudo o que entra em `base`, da faixa de referência aos rótulos no fim das linhas e ao título que afirma o resultado. Falta apenas o tema, que o `ggplot2` escolheu por nós.
+
+```{r}
+#| label: tema-padrao
+#| fig-alt: "Gráfico da Selic, em vermelho, e da inflação, em cinza, sobre o fundo cinza do tema padrão, com linhas de grade brancas. A faixa que marca o período de março de 2021 a agosto de 2022 quase desaparece no fundo. O título e o subtítulo têm tamanhos parecidos."
+eixos <- list(
+  scale_x_date(
+    breaks = seq(as.Date("2015-01-01"), as.Date("2025-01-01"), by = "2 years"),
+    date_labels = "%Y",
+    expand = expansion(mult = c(0.01, 0.12))
+  ),
+  scale_y_continuous(
+    breaks = c(0, 5, 10, 15),
+    limits = c(0, NA),
+    expand = expansion(mult = c(0, 0.05))
+  )
+)
+
+titulos <- labs(
+  title = "Selic subiu de 2% a 13,75% para conter a inflação",
+  subtitle = "Meta da Selic no fim do mês e IPCA acumulado em 12 meses, em %",
+  x = NULL,
+  y = NULL,
+  caption = "Fonte: Banco Central do Brasil e IBGE."
+)
+
+base <- ggplot(juros, aes(x = data)) +
+  geom_rect(
+    data = periodo,
+    aes(xmin = inicio, xmax = fim),
+    ymin = -Inf,
+    ymax = Inf,
+    fill = "gray93",
+    inherit.aes = FALSE
+  ) +
+  geom_line(aes(y = inflacao), color = "gray40", linewidth = 0.7) +
+  geom_step(aes(y = selic), color = "#C8102E", linewidth = 1) +
+  annotate(
+    "text",
+    x = ultimo$data + 45,
+    y = c(ultimo$inflacao, ultimo$selic),
+    label = c("Inflação", "Selic"),
+    color = c("gray40", "#C8102E"),
+    hjust = 0,
+    size = 10,
+    size.unit = "pt"
+  ) +
+  eixos +
+  titulos
+
+base
+```
+
+As linhas e a faixa respondem à pergunta, mas o tema atrapalha a leitura. O fundo cinza engole a faixa, a grade branca corta o painel nas duas direções, e o título mal se distingue do subtítulo. Os três problemas são do tema, e as camadas ficam como estão.
+
+## Temas completos
+
+Um tema completo define todos os elementos de uma vez. O padrão é `theme_gray()`, e as abas abaixo o comparam com outros quatro que vêm no pacote.
+
+::: {.panel-tabset}
+
+### gray
+
+```{r}
+#| label: tema-completo-gray
+#| fig-alt: "Gráfico da Selic e da inflação com theme_gray(): fundo cinza e grade branca nas duas direções."
+base + theme_gray()
+```
+
+### bw
+
+```{r}
+#| label: tema-completo-bw
+#| fig-alt: "O mesmo gráfico com theme_bw(): fundo branco, grade cinza-clara e uma moldura escura em volta do painel."
+base + theme_bw()
+```
+
+### classic
+
+```{r}
+#| label: tema-completo-classic
+#| fig-alt: "O mesmo gráfico com theme_classic(): fundo branco, sem grade, com as linhas dos dois eixos em preto."
+base + theme_classic()
+```
+
+### minimal
+
+```{r}
+#| label: tema-completo-minimal
+#| fig-alt: "O mesmo gráfico com theme_minimal(): fundo branco e grade cinza-clara, sem moldura e sem as linhas dos eixos."
+base + theme_minimal()
+```
+
+### void
+
+```{r}
+#| label: tema-completo-void
+#| fig-alt: "O mesmo gráfico com theme_void(): só aparecem as linhas dos dados, a faixa, os rótulos, o título, o subtítulo e a fonte, sem eixos e sem grade."
+base + theme_void()
+```
+
 :::
 
-<!-- Origem: 7-themes-fonts.qmd; aprofunda detalhes e personalização, e só antecipa o tema reutilizável, que fica em producao/tema-proprio.qmd -->
+As funções `theme_bw()` e `theme_classic()` lembram gráficos de artigos acadêmicos, a primeira com moldura e a segunda só com os eixos. Já `theme_minimal()` tira o fundo e a moldura e mantém uma grade clara. `theme_void()` apaga também os eixos, o que combina com mapas, mas aqui deixa o leitor sem os valores e as datas.
+
+O tema completo é o ponto de partida, e poupa trabalho começar pelo que está mais perto do resultado que queremos. Usamos `theme_minimal()` no livro porque quase tudo o que ele desenha tem utilidade, e basta retirar o que sobra em cada gráfico.
+
+Como o tema completo define todos os elementos, ele apaga os ajustes que vieram antes. Em `base + theme_sub_plot(title = element_text(size = 16)) + theme_minimal()`, o título volta aos 13,2 pontos do padrão. Por isso, o tema completo vem primeiro, e os ajustes, depois.
+
+## Os elementos do tema
+
+Cada parte do gráfico tem um nome no tema, e a @fig-tema-mapa mostra os principais. O nome vai do geral ao particular. Em `axis.text.x`, `axis` é o eixo, `text` são os números ou nomes ao longo dele e `x` é o eixo horizontal. As funções `theme_sub_*()` recebem só o fim do nome, e por isso `axis.text.x` vira o argumento `text` em `theme_sub_axis_x()`, como o @sec-colunas mostrou.
+
+```{r}
+#| label: fig-tema-mapa
+#| echo: false
+#| fig-cap: "Os principais elementos do tema. Os textos em vermelho usam `element_text()`, as linhas em azul usam `element_line()` e os fundos em cinza usam `element_rect()`."
+#| fig-alt: "Gráfico de exemplo em que cada parte traz o nome do elemento do tema que a controla. Em vermelho, os textos: plot.title e plot.subtitle no alto, strip.text na faixa sobre o painel, axis.title.y e axis.text.y à esquerda, axis.text.x e axis.title.x embaixo, legend.title e legend.text à direita e plot.caption no canto inferior direito. Em azul, as linhas: panel.grid.major, panel.grid.minor, axis.line e axis.ticks. Em cinza, os fundos: panel.background atrás dos dados e plot.background na margem."
+#| fig-asp: 0.7
+cor_texto <- "#C8102E"
+cor_linha <- "#1F4E79"
+cor_fundo <- "gray30"
+
+exemplo <- tibble::tibble(
+  x = c(1, 2, 3, 1, 2, 3),
+  y = c(1.4, 2.2, 3.4, 2.6, 1.8, 1.2),
+  serie = rep(c("legend.text ", "legend.text"), each = 3),
+  painel = "strip.text"
+)
+
+nomes <- tibble::tribble(
+  ~x   , ~y   , ~nome              , ~cor      ,
+  1.5  , 3.75 , "panel.background" , cor_fundo ,
+  2.5  , 3    , "panel.grid.major" , cor_linha ,
+  1.5  , 0.5  , "panel.grid.minor" , cor_linha ,
+  2.25 , 0.75 , "axis.line"        , cor_linha ,
+  2.75 , 0.75 , "axis.ticks"       , cor_linha
+)
+
+setas <- tibble::tribble(
+  ~x   , ~y   , ~xend , ~yend ,
+  2.25 , 0.62 , 2.25  , 0.03  ,
+  2.75 , 0.62 , 2.98  , -0.06
+)
+
+ggplot(exemplo, aes(x = x, y = y, linetype = serie)) +
+  geom_line(color = "gray60", linewidth = 0.7) +
+  geom_segment(
+    data = setas,
+    aes(x = x, y = y, xend = xend, yend = yend),
+    color = cor_linha,
+    linewidth = 0.4,
+    arrow = arrow(length = unit(5, "pt"), type = "closed"),
+    inherit.aes = FALSE
+  ) +
+  geom_label(
+    data = nomes,
+    aes(x = x, y = y, label = nome, color = I(cor)),
+    size = 10,
+    size.unit = "pt",
+    fill = "gray90",
+    border.color = NA,
+    inherit.aes = FALSE
+  ) +
+  facet_wrap(vars(painel)) +
+  scale_x_continuous(
+    breaks = 1:3,
+    minor_breaks = c(1.5, 2.5),
+    labels = c("axis.text.x", "axis.text.x", "axis.text.x"),
+    expand = expansion(0)
+  ) +
+  scale_y_continuous(
+    breaks = 0:4,
+    minor_breaks = 0:3 + 0.5,
+    labels = rep("axis.text.y", 5),
+    expand = expansion(0)
+  ) +
+  coord_cartesian(xlim = c(0.7, 3.3), ylim = c(0, 4.2), clip = "off") +
+  labs(
+    title = "plot.title",
+    subtitle = "plot.subtitle",
+    x = "axis.title.x",
+    y = "axis.title.y",
+    linetype = "legend.title",
+    caption = "plot.caption",
+    tag = "plot.background"
+  ) +
+  theme_gray(base_family = "Lato") +
+  theme(text = element_text(color = cor_texto)) +
+  theme_sub_plot(
+    background = element_rect(fill = "gray97", color = "gray60"),
+    title = element_text(size = 15),
+    caption = element_text(size = 10),
+    tag = element_text(size = 10, color = cor_fundo, hjust = 1),
+    tag.position = c(0.99, 0.97),
+    margin = margin_auto(12)
+  ) +
+  theme_sub_panel(
+    background = element_rect(fill = "gray90"),
+    grid.major = element_line(color = cor_linha, linewidth = 0.4),
+    grid.minor = element_line(
+      color = cor_linha,
+      linewidth = 0.25,
+      linetype = "dashed"
+    )
+  ) +
+  theme_sub_axis(
+    text = element_text(size = 10, color = cor_texto),
+    line = element_line(color = cor_linha, linewidth = 0.8),
+    ticks = element_line(color = cor_linha, linewidth = 0.8),
+    ticks.length = unit(5, "pt")
+  ) +
+  theme_sub_strip(
+    background = element_rect(fill = "gray80"),
+    text = element_text(size = 10, color = cor_texto)
+  ) +
+  theme_sub_legend(
+    background = element_blank(),
+    key = element_blank(),
+    key.width = unit(24, "pt"),
+    text = element_text(size = 10)
+  )
+```
+
+Quatro funções descrevem os elementos. `element_text()` controla os textos, com argumentos como `family`, `face`, `size` e `color`. `element_line()` controla as linhas da grade e dos eixos, e `element_rect()` controla os fundos e as molduras. A quarta, `element_blank()`, apaga o elemento e libera o espaço que ele ocupava. Cada aba muda uma parte do mesmo gráfico com uma dessas funções.
+
+::: {.panel-tabset}
+
+### Textos
+
+```{r}
+#| label: tema-elemento-texto
+#| fig-alt: "Gráfico da Selic e da inflação com theme_minimal() e o título maior e em negrito."
+base +
+  theme_minimal() +
+  theme_sub_plot(
+    title = element_text(face = "bold", size = 16)
+  )
+```
+
+### Linhas
+
+```{r}
+#| label: tema-elemento-linha
+#| fig-alt: "O mesmo gráfico com uma linha cinza no eixo horizontal, sobre os anos."
+base +
+  theme_minimal() +
+  theme_sub_axis_x(line = element_line(color = "gray40"))
+```
+
+### Fundos
+
+```{r}
+#| label: tema-elemento-fundo
+#| fig-alt: "O mesmo gráfico com o fundo inteiro em bege-claro."
+base +
+  theme_minimal() +
+  theme_sub_plot(
+    background = element_rect(fill = "#FBF3E4", color = NA)
+  )
+```
+
+### Apagar
+
+```{r}
+#| label: tema-elemento-vazio
+#| fig-alt: "O mesmo gráfico sem nenhuma linha de grade e sem os números do eixo vertical. O painel ocupa o espaço que os números usavam."
+base +
+  theme_minimal() +
+  theme_sub_panel(grid = element_blank()) +
+  theme_sub_axis_y(text = element_blank())
+```
+
+:::
+
+Outros elementos são simples valores, como `legend.position` e `plot.title.position`. Ninguém precisa decorar os nomes. A página de ajuda de `theme()` reúne todos eles, e na prática mudamos poucos em cada gráfico.
+
+## Herança
+
+Os elementos formam uma árvore, em que cada um recebe do elemento acima tudo o que não define. Assim, uma mudança em `text` chega a todos os textos do gráfico, enquanto uma mudança em `axis.text.x` fica só no eixo horizontal. A tabela abaixo mostra o caminho de alguns elementos.
+
+| Elemento | Herda de |
+|---|---|
+| `plot.title` | `title`, que herda de `text` |
+| `axis.title.y` | `axis.title`, depois `title` e `text` |
+| `plot.subtitle`, `plot.caption`, `legend.text` | `text` |
+| `axis.text.x` | `axis.text`, que herda de `text` |
+| `panel.grid.major.y` | `panel.grid.major`, depois `panel.grid` e `line` |
+| `plot.background` | `rect` |
+
+As funções `theme_sub_*()` seguem os mesmos níveis. O argumento `text` de `theme_sub_axis()` muda `axis.text`, nos dois eixos, e o de `theme_sub_axis_x()` muda só `axis.text.x`.
+
+A herança evita repetição, porque basta definir o caso geral e depois as exceções. As abas abaixo pedem a mesma cor em três níveis da árvore, do mais geral ao mais específico.
+
+::: {.panel-tabset}
+
+### `text`
+
+```{r}
+#| label: tema-heranca-text
+#| fig-alt: "Gráfico da Selic e da inflação com theme_minimal(). O título, o subtítulo e a fonte estão em vermelho, mas os números dos dois eixos continuam em cinza."
+base +
+  theme_minimal() +
+  theme(text = element_text(color = "#C8102E"))
+```
+
+### `axis.text`
+
+```{r}
+#| label: tema-heranca-axis-text
+#| fig-alt: "O mesmo gráfico com os números dos dois eixos em vermelho e os demais textos em preto."
+base +
+  theme_minimal() +
+  theme_sub_axis(text = element_text(color = "#C8102E"))
+```
+
+### `axis.text.x`
+
+```{r}
+#| label: tema-heranca-axis-text-x
+#| fig-alt: "O mesmo gráfico com os anos do eixo horizontal em vermelho. Os números do eixo vertical continuam em cinza."
+base +
+  theme_minimal() +
+  theme_sub_axis_x(text = element_text(color = "#C8102E"))
+```
+
+:::
+
+A primeira aba traz uma surpresa, porque pedimos todos os textos em vermelho e os números dos eixos continuam em cinza. Eles não mudaram porque `theme_minimal()` já define a cor de `axis.text`, e o valor mais específico prevalece. Para mudar esses números, ajustamos o próprio `axis.text`, como na segunda aba. Quando um ajuste parece não ter efeito, a função `calc_element()` mostra o valor que o elemento recebe depois da herança.
+
+```{r}
+#| label: tema-calc-element
+calc_element("axis.text.x", theme_minimal())$colour
+```
+
+Já os tamanhos dos textos são relativos nos temas do `ggplot2`, definidos com `rel()`. O título tem `rel(1.2)`, 1,2 vez o tamanho de `text`, e os números dos eixos têm `rel(0.8)`. Por isso, uma mudança no tamanho de `text` aumenta ou reduz todos os textos na mesma proporção. O @sec-tamanhos usa essa propriedade para adaptar o gráfico ao lugar em que ele vai aparecer.
+
+A herança também exige cuidado com `element_blank()`. Se apagamos `panel.grid` inteiro e pedimos de volta só a grade horizontal com `element_line()`, a linha nova não herda o cinza da grade, que já não existe, e sai preta. É mais seguro apagar só o que sobra, como `grid.major.x` e `grid.minor`.
+
+## Fontes
+
+A fonte padrão depende do computador. No macOS, o texto sai em Helvetica, e em outros sistemas sai em outra fonte, que pode ter larguras diferentes e cortar um título ou deslocar uma anotação. Escolher a fonte de forma explícita evita essa diferença e permite acompanhar a identidade do relatório ou da empresa.
+
+Para instalar uma fonte, o caminho mais simples é o [Google Fonts](https://fonts.google.com), que oferece fontes gratuitas. O pacote `systemfonts` faz isso pelo código. A função `require_font()` procura a fonte no computador e só a baixa quando não a encontra. No código abaixo, os arquivos ficam na pasta `fonts` do projeto, e `here::here()` encontra essa pasta mesmo a partir de um `.qmd` em uma subpasta. A primeira linha carrega as fontes já baixadas, para que `require_font()` não as baixe de novo a cada sessão.
+
+```{r}
+#| label: tema-fontes-instalar
+#| eval: false
+systemfonts::add_fonts(list.files(here::here("fonts"), full.names = TRUE))
+
+systemfonts::require_font("Lato", dir = here::here("fonts"))
+systemfonts::require_font("Lora", dir = here::here("fonts"))
+```
+
+As outras fontes desta seção também estão no Google Fonts e se instalam da mesma forma.
+
+A fonte só aparece se o dispositivo gráfico, o programa que desenha a imagem, souber encontrá-la. O pacote `ragg` usa as fontes do `systemfonts`, e `ggsave()` recorre a ele para salvar em PNG quando o pacote está instalado. No RStudio, escolhemos AGG como *backend* em *Tools > Global Options > General > Graphics*. No Quarto, o cabeçalho do documento ou o `_quarto.yml` recebe as linhas abaixo. Com essa configuração, dispensamos o pacote `showtext`, comum em tutoriais mais antigos.
+
+```yaml
+knitr:
+  opts_chunk:
+    dev: ragg_png
+```
+
+Quando o nome da fonte está errado, o `ragg` usa a fonte padrão e não avisa. Para conferir, `systemfonts::match_fonts("Lato")$path` mostra o arquivo que o R vai usar.
+
+A @fig-tema-fontes compara seis famílias. As três de cima não têm serifa, os pequenos traços nas pontas das letras, e servem para qualquer texto do gráfico. Entre elas, a Montserrat é larga, e a Roboto Condensed é estreita e ajuda quando os nomes das categorias são longos. As três de baixo têm serifa e aparecem mais em títulos, em que o tamanho maior deixa ver o desenho das letras.
+
+```{r}
+#| label: fig-tema-fontes
+#| echo: false
+#| fig-cap: "Seis famílias de fontes no mesmo tamanho. Quando os algarismos têm a mesma largura, os dois números terminam no mesmo ponto."
+#| fig-alt: "Seis quadros, um para cada fonte. Na primeira linha, Lato, Montserrat e Roboto Condensed, sem serifa. Na segunda, Lora, Playfair Display e IBM Plex Serif, com serifa. Cada quadro mostra a frase Selic e inflação em estilo normal, em negrito e em itálico, e os números 1.111,11 e 8.080,80 um sobre o outro. Os dois números têm a mesma largura em Lato, Roboto Condensed e IBM Plex Serif. Em Montserrat, Lora e Playfair Display, o número 1.111,11 é bem mais curto."
+#| fig-asp: 0.66
+amostras <- tidyr::expand_grid(
+  fonte = c(
+    "Lato",
+    "Montserrat",
+    "Roboto Condensed",
+    "Lora",
+    "Playfair Display",
+    "IBM Plex Serif"
+  ),
+  tibble::tibble(
+    y = c(5, 4, 3, 1.8, 1),
+    texto = c(rep("Selic e inflação", 3), "1.111,11", "8.080,80"),
+    estilo = c("plain", "bold", "italic", "plain", "plain")
+  )
+) |>
+  mutate(fonte = forcats::fct_inorder(fonte))
+
+ggplot(amostras, aes(x = 0, y = y, label = texto)) +
+  geom_text(
+    aes(family = as.character(fonte), fontface = estilo),
+    hjust = 0,
+    size = 20,
+    size.unit = "pt",
+    color = "gray10"
+  ) +
+  facet_wrap(vars(fonte)) +
+  scale_x_continuous(limits = c(0, 1), expand = expansion(0)) +
+  scale_y_continuous(limits = c(0.5, 5.5), expand = expansion(0)) +
+  theme_void(base_family = "Lato") +
+  theme_sub_strip(
+    text = element_text(
+      size = 11,
+      color = "gray40",
+      hjust = 0,
+      margin = margin(b = 6)
+    )
+  ) +
+  theme_sub_panel(spacing.x = unit(20, "pt"), spacing.y = unit(16, "pt")) +
+  theme_sub_plot(margin = margin_auto(6))
+```
+
+Os números merecem atenção especial, porque aparecem nos eixos e nos rótulos. Na Lato, na Roboto Condensed e na IBM Plex Serif, todos os algarismos têm a mesma largura, e os valores se alinham quando ficam um sobre o outro. Nas outras três, o 1 é bem mais estreito que o 0, e a Playfair ainda usa algarismos de alturas diferentes, alguns abaixo da linha do texto.
+
+Outras duas características mudam a leitura, e a @fig-tema-anatomia as mostra em quatro fontes de mesmo tamanho. A primeira é a altura das letras minúsculas, conhecida como altura do x. Na Source Sans 3, essa altura é de 49% do tamanho da fonte, e na Oswald ela chega a 58%. Por isso, dois textos de 10 pontos podem parecer de tamanhos diferentes, e vale conferir os textos pequenos sempre que trocamos de fonte. Os algarismos seguem a altura das maiúsculas, que também muda de uma fonte para outra.
+
+```{r}
+#| label: fig-tema-anatomia
+#| echo: false
+#| fig-cap: "A mesma palavra em quatro fontes, todas com 48 pontos. A linha tracejada marca a altura das letras minúsculas, em % do tamanho da fonte. Na Playfair Display, os traços finos contrastam com os grossos."
+#| fig-alt: "A palavra Preço em Source Sans 3, Montserrat, Playfair Display e Oswald, lado a lado e apoiada na mesma linha de base. Uma linha vermelha tracejada marca a altura das letras minúsculas de cada fonte: 49% na Source Sans 3, 52% na Montserrat, 52% na Playfair Display e 58% na Oswald. Na Playfair Display, as letras misturam traços grossos e muito finos. Nas outras três, a espessura varia pouco."
+#| fig-asp: 0.165
+# One unit in the panel is one point, so the guides match the letters.
+largura <- 8 * 72
+altura <- largura * 0.165
+corpo <- 48
+
+anatomia <- tibble::tibble(
+  fonte = c("Source Sans 3", "Montserrat", "Playfair Display", "Oswald"),
+  x = c(8, 152, 318, 468),
+  altura_x = purrr::map_dbl(
+    fonte,
+    \(f) systemfonts::glyph_info("x", f, size = 1000, res = 72)$height / 1000
+  ),
+  comprimento = purrr::map_dbl(
+    fonte,
+    \(f) systemfonts::string_width("Preço", f, size = corpo, res = 72)
+  )
+)
+
+ggplot(anatomia, aes(x = x)) +
+  geom_hline(yintercept = 36, color = "gray70", linewidth = 0.4) +
+  geom_text(
+    aes(y = 36, family = fonte),
+    label = "Preço",
+    hjust = 0,
+    vjust = 0,
+    size = corpo,
+    size.unit = "pt",
+    color = "gray10"
+  ) +
+  geom_segment(
+    aes(xend = x + comprimento, y = 36 + corpo * altura_x),
+    color = "#C8102E",
+    linewidth = 0.5,
+    linetype = "dashed"
+  ) +
+  geom_text(
+    aes(
+      y = 8,
+      label = paste0(fonte, ", ", scales::label_percent(accuracy = 1)(altura_x))
+    ),
+    hjust = 0,
+    vjust = 0,
+    size = 11,
+    size.unit = "pt",
+    color = "gray40"
+  ) +
+  scale_x_continuous(limits = c(0, largura), expand = expansion(0)) +
+  scale_y_continuous(limits = c(0, altura), expand = expansion(0)) +
+  theme_void(base_family = "Lato") +
+  theme_sub_plot(margin = margin_auto(0))
+```
+
+A segunda é o contraste entre os traços grossos e os finos. Na Montserrat, todos os traços têm espessura parecida. Na Playfair, os traços finos quase somem quando o texto diminui, e por isso ela funciona no título, mas não nos eixos. Para textos pequenos, prefira fontes com pouco contraste e minúsculas altas.
+
+O argumento `base_family` do tema completo aplica a fonte ao gráfico inteiro, inclusive aos rótulos de `geom_text()` e `annotate()`. Com `theme(text = element_text(family = "Lato"))`, a mudança alcança os textos do tema, mas não os rótulos desenhados pelas camadas. Depois, trocamos a fonte do título, se quisermos uma segunda família. As abas mostram o mesmo gráfico com sete escolhas, sempre com o título maior que os demais textos.
+
+::: {.panel-tabset}
+
+### Lato
+
+```{r}
+#| label: tema-fontes-lato
+#| fig-alt: "Gráfico da Selic e da inflação com todos os textos em Lato, uma fonte sem serifa, e o título em negrito."
+base +
+  theme_minimal(base_family = "Lato") +
+  theme_sub_plot(
+    title = element_text(family = "Lato", face = "bold", size = 16)
+  )
+```
+
+### Lora
+
+```{r}
+#| label: tema-fontes-lora
+#| fig-alt: "O mesmo gráfico com o título em Lora, com serifa, e os demais textos em Lato."
+base +
+  theme_minimal(base_family = "Lato") +
+  theme_sub_plot(
+    title = element_text(family = "Lora", face = "bold", size = 16)
+  )
+```
+
+### Playfair
+
+```{r}
+#| label: tema-fontes-playfair
+#| fig-alt: "O mesmo gráfico com o título em Playfair Display, uma fonte serifada em que os algarismos de 13,75% têm alturas diferentes, e os demais textos em Source Sans 3."
+base +
+  theme_minimal(base_family = "Source Sans 3") +
+  theme_sub_plot(
+    title = element_text(family = "Playfair Display", face = "bold", size = 16)
+  )
+```
+
+### Plex
+
+```{r}
+#| label: tema-fontes-plex
+#| fig-alt: "O mesmo gráfico com o título em IBM Plex Serif e os demais textos em IBM Plex Sans, com letras de desenho parecido."
+base +
+  theme_minimal(base_family = "IBM Plex Sans") +
+  theme_sub_plot(
+    title = element_text(family = "IBM Plex Serif", face = "bold", size = 16)
+  )
+```
+
+### Oswald
+
+```{r}
+#| label: tema-fontes-oswald
+#| fig-alt: "O mesmo gráfico com o título em Oswald, uma fonte estreita e pesada, e os demais textos em Source Sans 3."
+base +
+  theme_minimal(base_family = "Source Sans 3") +
+  theme_sub_plot(
+    title = element_text(family = "Oswald", face = "bold", size = 16)
+  )
+```
+
+### Montserrat
+
+```{r}
+#| label: tema-fontes-montserrat
+#| fig-alt: "O mesmo gráfico com todos os textos em Montserrat, uma fonte larga. O título e o subtítulo ocupam mais espaço que nas outras abas."
+base +
+  theme_minimal(base_family = "Montserrat") +
+  theme_sub_plot(
+    title = element_text(family = "Montserrat", face = "bold", size = 16)
+  )
+```
+
+### Lobster
+
+```{r}
+#| label: tema-fontes-lobster
+#| fig-alt: "O mesmo gráfico com todos os textos em Lobster, uma fonte que imita a escrita à mão. Os números dos eixos ficam inclinados e difíceis de ler."
+base +
+  theme_minimal(base_family = "Lobster") +
+  theme_sub_plot(
+    title = element_text(family = "Lobster", size = 16)
+  )
+```
+
+:::
+
+Uma única família, como na primeira aba, já resolve a maior parte dos gráficos. Para usar duas, procure um contraste claro, como uma serifada no título e uma sem serifa no resto, ou famílias desenhadas para andar juntas, como as duas IBM Plex. A Playfair dá ao gráfico um ar de revista, mas os seus algarismos desiguais pesam em um título com números. A Oswald economiza espaço em títulos longos, e a Montserrat faz o contrário.
+
+A Lobster mostra o limite da escolha. Uma fonte decorativa funciona em um cartaz, mas nos números dos eixos ela atrapalha a leitura. Ela também não tem negrito, e por isso a aba não usa `face = "bold"`. Se pedimos um estilo que a fonte não tem, o R pode desenhar o texto com outra família, sem avisar.
+
+Seguimos com a Lora no título e a Lato no resto. Os temas completos também têm o argumento `header_family`, que muda a fonte de `title`. Pela herança, ele muda o título do gráfico e também os títulos dos eixos e da legenda. Como queremos a Lora apenas no título do gráfico, ajustamos só esse elemento.
+
+## Hierarquia do texto
+
+Um gráfico pronto tem cinco ou seis textos, e o leitor não deveria dar a todos a mesma atenção. A ordem que queremos é o título, o subtítulo, os rótulos e, por fim, os eixos e a fonte dos dados. O tamanho, o peso e a cor criam essa ordem. Partimos de `simples`, com as duas fontes e os textos alinhados à margem, e as abas somam um recurso de cada vez.
+
+```{r}
+#| label: tema-hierarquia-base
+simples <- base +
+  theme_minimal(base_family = "Lato") +
+  theme_sub_plot(
+    title.position = "plot",
+    title = element_text(family = "Lora"),
+    caption.position = "plot"
+  )
+```
+
+::: {.panel-tabset}
+
+### Sem hierarquia
+
+```{r}
+#| label: tema-hierarquia-nenhuma
+#| fig-alt: "Gráfico da Selic e da inflação em que o título, o subtítulo, os números dos eixos e a fonte dos dados têm o mesmo tamanho, o mesmo peso e a mesma cor preta."
+simples +
+  theme_sub_plot(
+    title = element_text(size = 11),
+    caption = element_text(size = 11, hjust = 0)
+  ) +
+  theme_sub_axis(text = element_text(size = 11, color = "black"))
+```
+
+### Tamanho
+
+```{r}
+#| label: tema-hierarquia-tamanho
+#| fig-alt: "O mesmo gráfico com o título em 16 pontos, o subtítulo em 12 e os eixos e a fonte dos dados em 10, todos em preto."
+simples +
+  theme_sub_plot(
+    title = element_text(size = 16),
+    subtitle = element_text(size = 12),
+    caption = element_text(size = 10, hjust = 0)
+  ) +
+  theme_sub_axis(text = element_text(size = 10, color = "black"))
+```
+
+### Tamanho e peso
+
+```{r}
+#| label: tema-hierarquia-peso
+#| fig-alt: "O mesmo gráfico com os tamanhos da aba anterior e o título em negrito."
+simples +
+  theme_sub_plot(
+    title = element_text(face = "bold", size = 16),
+    subtitle = element_text(size = 12),
+    caption = element_text(size = 10, hjust = 0)
+  ) +
+  theme_sub_axis(text = element_text(size = 10, color = "black"))
+```
+
+### Tamanho, peso e cor
+
+```{r}
+#| label: tema-hierarquia-cor
+#| fig-alt: "O mesmo gráfico com o título em negrito e preto, o subtítulo em cinza-escuro e os números dos eixos e a fonte dos dados em um cinza um pouco mais claro."
+simples +
+  theme_sub_plot(
+    title = element_text(face = "bold", size = 16),
+    subtitle = element_text(size = 12, color = "gray35"),
+    caption = element_text(size = 10, color = "gray40", hjust = 0)
+  ) +
+  theme_sub_axis(text = element_text(size = 10, color = "gray40"))
+```
+
+:::
+
+O **tamanho** cria a primeira separação. O título precisa ficar bem acima dos demais, e aqui ele tem 16 pontos, contra 12 do subtítulo e 10 dos eixos. Três tamanhos resolvem a maior parte dos gráficos, e muitos tamanhos próximos parecem erro.
+
+O **negrito** dá peso sem ocupar muito mais espaço. Ele funciona por contraste e perde o efeito quando aparece em toda parte. Reservamos o negrito para o título e, nas camadas, para o rótulo da série em destaque. Nos elementos do tema, o argumento é `face`, e em `geom_text()` e `annotate()` ele se chama `fontface`. Os dois aceitam `"plain"`, `"bold"`, `"italic"` e `"bold.italic"`. Para usar outro peso, como o médio, criamos uma família nova com `systemfonts::register_variant("Lora Medium", "Lora", weight = "medium")` e passamos esse nome em `family`.
+
+A **cor** afasta o que é secundário. O leitor só procura os números dos eixos e a fonte dos dados quando precisa deles, e o cinza os deixa disponíveis sem competir com o título. O limite vem das diretrizes de acessibilidade da web, que pedem um contraste de pelo menos 4,5 para 1 em textos pequenos. Sobre fundo branco, esse valor fica próximo do `gray45`. Tons mais claros servem para linhas, mas não para texto.
+
+Já o itálico fica fora dessa ordem. Ele marca uma mudança de voz e cansa em textos longos. Usamos o itálico para uma nota curta dentro do painel, como a que identifica a faixa cinza no gráfico final. Ele também serve para palavras estrangeiras e títulos de obras.
+
+Guardamos em `textos` os ajustes de `simples` e os da última aba, para usá-los no resto do capítulo. Aproveitamos para afastar um pouco a fonte dos dados do eixo, com `margin`.
+
+```{r}
+#| label: tema-textos
+textos <- theme_sub_axis(text = element_text(size = 10, color = "gray40")) +
+  theme_sub_plot(
+    title.position = "plot",
+    title = element_text(family = "Lora", face = "bold", size = 16),
+    subtitle = element_text(size = 12, color = "gray35"),
+    caption.position = "plot",
+    caption = element_text(
+      size = 10,
+      color = "gray40",
+      hjust = 0,
+      margin = margin(t = 10)
+    )
+  )
+```
+
+## Destaque dentro do texto
+
+Os recursos da seção anterior valem para o elemento inteiro. Para destacar uma única palavra do título, usamos o pacote `ggtext`, que lê um pouco de Markdown e de HTML nos textos do gráfico. O texto continua em `labs()`, com as marcações, e no tema `element_markdown()` entra no lugar de `element_text()`. As abas mostram três usos.
+
+::: {.panel-tabset}
+
+### Negrito
+
+```{r}
+#| label: tema-ggtext-negrito
+#| fig-alt: "Gráfico da Selic e da inflação com o título em negrito. No subtítulo, em cinza e em peso normal, só o trecho 12 meses está em negrito."
+library(ggtext)
+
+simples +
+  textos +
+  labs(
+    subtitle = paste(
+      "Meta da Selic no fim do mês e IPCA acumulado",
+      "em **12 meses**, em %"
+    )
+  ) +
+  theme_sub_plot(subtitle = element_markdown())
+```
+
+### Cor
+
+```{r}
+#| label: tema-ggtext-cor
+#| fig-alt: "O mesmo gráfico com a palavra Selic do título em vermelho e a palavra inflação em cinza, as cores das duas linhas. O resto do título está em preto."
+simples +
+  textos +
+  labs(
+    title = paste(
+      "<span style='color:#C8102E'>Selic</span>",
+      "subiu de 2% a 13,75% para conter a",
+      "<span style='color:#666666'>inflação</span>"
+    )
+  ) +
+  theme_sub_plot(title = element_markdown())
+```
+
+### Quebra automática
+
+```{r}
+#| label: tema-ggtext-quebra
+#| fig-alt: "O mesmo gráfico com um subtítulo mais longo, que passa para a segunda linha ao chegar à margem direita. O trecho 12 altas seguidas está em negrito."
+simples +
+  textos +
+  labs(
+    subtitle = paste(
+      "O Banco Central fez **12 altas seguidas** entre março",
+      "de 2021 e agosto de 2022. Meta da Selic no fim do mês",
+      "e IPCA acumulado em 12 meses, em %"
+    )
+  ) +
+  theme_sub_plot(
+    subtitle = element_textbox_simple(margin = margin(b = 8))
+  )
+```
+
+:::
+
+Em Markdown, dois asteriscos marcam o **negrito** e um asterisco marca o *itálico*. A cor pede a marcação `<span>` do HTML, em que `#666666` é o mesmo cinza da linha, o `gray40`. Com as cores, o título também identifica as séries, mas mantemos os rótulos diretos, porque nem todo leitor distingue as cores. Já `element_textbox_simple()` quebra o texto sozinho quando ele chega à margem, sem o `\n` nem o `str_wrap()` do @sec-texto. Essa caixa não tem margem própria, e por isso pedimos uma com `margin`.
+
+As funções do `ggtext` precisam vir depois dos ajustes com `element_text()`. Elas herdam a fonte, o tamanho e a cor definidos antes, mas o `ggplot2` mostra um erro quando somamos um `element_text()` a um `element_markdown()`. O pacote traz ainda `geom_richtext()`, que leva a mesma marcação para os rótulos dentro do painel. O nosso gráfico final já destaca a Selic na linha e no rótulo, e por isso fica sem o `ggtext`.
+
+## Painel e eixos
+
+Com os textos resolvidos, olhamos para as linhas em volta dos dados. A grade ajuda a ler valores aproximados, e só precisamos da parte que o leitor usa. As abas abaixo partem da grade completa, retiram o que sobra e acrescentam o que falta.
+
+::: {.panel-tabset}
+
+### Grade completa
+
+```{r}
+#| label: tema-painel-completa
+#| fig-alt: "Gráfico da Selic e da inflação com a grade completa de theme_minimal(), com linhas verticais e horizontais, principais e intermediárias."
+simples + textos
+```
+
+### Só a horizontal
+
+```{r}
+#| label: tema-painel-horizontal
+#| fig-alt: "O mesmo gráfico só com as linhas horizontais em 5, 10 e 15. Os anos ficam soltos sob o painel."
+simples +
+  textos +
+  theme_sub_panel(
+    grid.major.x = element_blank(),
+    grid.minor = element_blank()
+  )
+```
+
+### Horizontal e eixo
+
+```{r}
+#| label: tema-painel
+#| fig-alt: "O mesmo gráfico com linhas horizontais claras em 5, 10 e 15, sem linhas verticais. O eixo horizontal tem uma linha cinza com uma pequena marca em cada ano indicado."
+simples +
+  textos +
+  theme_sub_panel(
+    grid.major.x = element_blank(),
+    grid.minor = element_blank()
+  ) +
+  theme_sub_axis_x(
+    line = element_line(color = "gray40", linewidth = 0.4),
+    ticks = element_line(color = "gray40", linewidth = 0.4)
+  )
+```
+
+### Sem grade
+
+```{r}
+#| label: tema-painel-sem-grade
+#| fig-alt: "O mesmo gráfico sem nenhuma linha de grade e sem a linha do eixo horizontal. Os números do eixo vertical ficam longe das linhas do lado direito."
+simples +
+  textos +
+  theme_sub_panel(grid = element_blank())
+```
+
+:::
+
+Neste gráfico, o leitor compara alturas, então mantemos as linhas horizontais e retiramos as verticais e as intermediárias. Sem as verticais, porém, os anos ficam soltos sob o painel. Uma linha no eixo horizontal, com pequenas marcas, mostra a que ponto cada ano se refere. Em `theme_minimal()`, a linha e as marcas não aparecem, e as pedimos de volta com `line` e `ticks`. O cinza é o mesmo dos números, para que o eixo pareça uma peça só.
+
+Sem grade nenhuma, na última aba, é difícil dizer se a Selic ficou acima de 10% em 2024. Ficamos com a terceira versão, que guardamos em `painel`.
+
+```{r}
+#| label: tema-painel-objeto
+painel <- theme_sub_panel(
+  grid.major.x = element_blank(),
+  grid.minor = element_blank()
+) +
+  theme_sub_axis_x(
+    line = element_line(color = "gray40", linewidth = 0.4),
+    ticks = element_line(color = "gray40", linewidth = 0.4)
+  )
+```
+
+A escolha depende do que o leitor precisa ler. Em colunas com rótulos, a grade inteira pode sair, porque os valores já estão escritos. Em gráficos de dispersão, em que o leitor lê as duas direções, mantemos a grade principal nos dois eixos.
+
+## Legenda
+
+Nosso gráfico usa rótulos diretos e dispensa a legenda. Ela ainda é necessária quando as séries terminam juntas, quando há muitos pontos ou quando a cor representa uma escala contínua. Para mostrar os ajustes, passamos a tabela para o formato longo, com uma linha por série e mês, e mapeamos a série em `color`. Desenhamos as duas em degraus, para que uma única camada produza a legenda. Sem os rótulos no fim das linhas, o eixo horizontal também dispensa o espaço extra à direita.
+
+```{r}
+#| label: tema-legenda-base
+juros_longo <- juros |>
+  tidyr::pivot_longer(
+    c(selic, inflacao),
+    names_to = "serie",
+    values_to = "taxa"
+  ) |>
+  mutate(
+    serie = recode_values(serie, "selic" ~ "Selic", "inflacao" ~ "Inflação"),
+    serie = forcats::fct_relevel(serie, "Selic")
+  )
+
+cores_series <- c("#C8102E", "gray40")
+
+com_legenda <- ggplot(juros_longo, aes(x = data, y = taxa, color = serie)) +
+  geom_step(linewidth = 0.8) +
+  scale_x_date(
+    breaks = seq(as.Date("2015-01-01"), as.Date("2025-01-01"), by = "2 years"),
+    date_labels = "%Y",
+    expand = expansion(mult = 0.01)
+  ) +
+  scale_y_continuous(
+    breaks = c(0, 5, 10, 15),
+    limits = c(0, NA),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+  labs(x = NULL, y = NULL, color = NULL) +
+  theme_minimal(base_family = "Lato") +
+  painel +
+  theme_sub_axis(text = element_text(size = 10, color = "gray40")) +
+  theme_sub_legend(
+    text = element_text(size = 11),
+    key.width = unit(24, "pt")
+  )
+```
+
+::: {.panel-tabset}
+
+### À direita
+
+```{r}
+#| label: tema-legenda-direita
+#| fig-alt: "Gráfico em degraus da Selic, em vermelho, e da inflação, em cinza, com a legenda à direita do painel. O painel fica mais estreito."
+#| fig-asp: 0.5
+com_legenda + scale_color_manual(values = cores_series)
+```
+
+### No alto
+
+```{r}
+#| label: tema-legenda-alto
+#| fig-alt: "O mesmo gráfico com a legenda acima do painel, em uma linha, alinhada à esquerda. O painel ocupa toda a largura."
+#| fig-asp: 0.5
+com_legenda +
+  scale_color_manual(values = cores_series) +
+  theme_sub_legend(position = "top", justification.top = "left")
+```
+
+### Dentro do painel
+
+```{r}
+#| label: tema-legenda-dentro
+#| fig-alt: "O mesmo gráfico com a legenda dentro do painel, na área vazia acima das linhas, perto de 2019 e 2020. O painel ocupa toda a largura."
+#| fig-asp: 0.5
+com_legenda +
+  scale_color_manual(values = cores_series) +
+  theme_sub_legend(
+    position = "inside",
+    position.inside = c(0.36, 0.95),
+    justification.inside = c(0, 1)
+  )
+```
+
+:::
+
+Por padrão, a legenda fica à direita e rouba largura do painel. No alto, ela ocupa uma única linha, e o leitor passa por ela antes de chegar aos dados. Com `position = "inside"`, ela vai para dentro do painel, em uma área vazia. O argumento `position.inside` recebe a posição como fração do painel, de 0 a 1 em cada direção. Como em `hjust` e `vjust`, `justification.inside` diz que ponto da legenda fica nessa posição, e aqui usamos o canto superior esquerdo.
+
+Retiramos o título da legenda com `color = NULL` em `labs()`, porque os nomes das séries já explicam o que são. A posição dentro do painel depende dos dados, e um gráfico atualizado todo mês pode acabar com uma linha sob a legenda. Nesse caso, é mais seguro deixá-la no alto, como no @sec-cores.
+
+## As cores do tema
+
+Até aqui, escrevemos as cores à mão, em cada camada e em cada elemento. O `ggplot2` 4.0 permite defini-las uma vez, com três argumentos dos temas completos. `ink` é a cor da tinta, usada em textos, linhas e pontos. `paper` é a cor do papel, usada nos fundos. `accent` é a cor de destaque, que poucas camadas usam por conta própria, como a linha de `geom_smooth()`. As abas abaixo comparam os dois caminhos em um gráfico simples do PIB, em que nenhuma camada define a própria cor.
+
+```{r}
+#| label: tema-cores-exemplo
+pib_pontos <- ggplot(pib, aes(x = data, y = indice)) +
+  geom_point() +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE) +
+  labs(
+    title = "PIB quase dobrou em 30 anos",
+    subtitle = "PIB real por trimestre, índice: média de 1995 = 100",
+    x = NULL,
+    y = NULL
+  )
+```
+
+::: {.panel-tabset}
+
+### Cores à mão
+
+```{r}
+#| label: tema-cores-mao
+#| fig-alt: "Gráfico de pontos do PIB trimestral, de 1996 a 2025, com uma linha de tendência, sobre fundo azul quase preto. O título e os eixos estão em tons claros, mas os pontos continuam pretos e quase desaparecem no fundo. A linha de tendência está em azul."
+#| fig-asp: 0.5
+pib_pontos +
+  theme_minimal(base_family = "Lato") +
+  theme(text = element_text(color = "#ECEAE4")) +
+  theme_sub_plot(
+    background = element_rect(fill = "#1B1F27", color = NA)
+  ) +
+  theme_sub_panel(grid = element_line(color = "#33373F")) +
+  theme_sub_axis(text = element_text(color = "#A9A9A6"))
+```
+
+### Cores no tema
+
+```{r}
+#| label: tema-cores-tema
+#| fig-alt: "O mesmo gráfico sobre o mesmo fundo escuro. Agora os pontos também estão em branco levemente acinzentado, e a linha de tendência está em vermelho-claro."
+#| fig-asp: 0.5
+pib_pontos +
+  theme_minimal(
+    base_family = "Lato",
+    ink = "#ECEAE4",
+    paper = "#1B1F27",
+    accent = "#FF7A6B"
+  )
+```
+
+:::
+
+À mão, ajustamos o texto, o fundo, a grade e os eixos, um por um, e mesmo assim os pontos continuaram pretos. Esses ajustes mudam os elementos do tema e não alcançam as camadas. Com as cores no tema, três argumentos resolvem o gráfico inteiro, e trocar a identidade visual significa trocar três valores. É assim que padronizamos os gráficos de um relatório.
+
+Os tons intermediários, como o cinza da grade, são misturas de `ink` com `paper`. Já uma cor escrita na camada, como `color = "#C8102E"`, continua fixa e ignora o tema. Para que a camada siga o tema, usamos `from_theme()` dentro do `aes()`. A função `scales::col_mix()` cria os tons intermediários, e em `col_mix(ink, paper, 0.35)` a mistura tem 35% da cor do papel.
+
+O código abaixo refaz as camadas de `base` dessa forma, para um tema em que `ink` será `gray10`, um pouco mais suave que o preto. Aproveitamos para acrescentar a nota em itálico, no alto da faixa, e o negrito no rótulo da Selic.
+
+```{r}
+#| label: tema-cores-camadas
+grafico <- ggplot(juros, aes(x = data)) +
+  geom_rect(
+    data = periodo,
+    aes(
+      xmin = inicio,
+      xmax = fim,
+      fill = from_theme(scales::col_mix(ink, paper, 0.92))
+    ),
+    ymin = -Inf,
+    ymax = Inf,
+    inherit.aes = FALSE
+  ) +
+  geom_text(
+    data = periodo,
+    aes(
+      x = inicio + (fim - inicio) / 2,
+      y = I(0.97),
+      color = from_theme(scales::col_mix(ink, paper, 0.35))
+    ),
+    label = "12 altas\nseguidas",
+    vjust = 1,
+    lineheight = 0.95,
+    size = 10,
+    size.unit = "pt",
+    fontface = "italic",
+    inherit.aes = FALSE
+  ) +
+  geom_line(
+    aes(
+      y = inflacao,
+      color = from_theme(scales::col_mix(ink, paper, 0.35))
+    ),
+    linewidth = 0.7
+  ) +
+  geom_step(aes(y = selic, color = from_theme(accent)), linewidth = 1) +
+  geom_text(
+    data = ultimo,
+    aes(
+      y = inflacao,
+      color = from_theme(scales::col_mix(ink, paper, 0.35))
+    ),
+    label = "Inflação",
+    hjust = 0,
+    nudge_x = 45,
+    size = 10,
+    size.unit = "pt"
+  ) +
+  geom_text(
+    data = ultimo,
+    aes(y = selic, color = from_theme(accent)),
+    label = "Selic",
+    hjust = 0,
+    nudge_x = 45,
+    size = 10,
+    size.unit = "pt",
+    fontface = "bold"
+  ) +
+  eixos +
+  titulos
+
+forma <- theme_sub_panel(
+  grid.major.x = element_blank(),
+  grid.minor = element_blank()
+) +
+  theme_sub_plot(
+    title.position = "plot",
+    title = element_text(family = "Lora", face = "bold", size = 16),
+    subtitle = element_text(size = 12),
+    caption.position = "plot",
+    caption = element_text(size = 10, hjust = 0)
+  ) +
+  theme_sub_axis(text = element_text(size = 10))
+```
+
+O objeto `forma` guarda as fontes, os tamanhos e a grade, sem nenhuma cor. As abas abaixo usam as mesmas camadas e a mesma `forma`, e só mudam as três cores do tema.
+
+::: {.panel-tabset}
+
+### Fundo branco
+
+```{r}
+#| label: tema-cores-branco
+#| fig-alt: "Gráfico da Selic, em vermelho, e da inflação, em cinza, sobre fundo branco, com a faixa do período identificada pela nota em itálico 12 altas seguidas. O título está em negrito, com serifa, e o rótulo Selic está em negrito."
+grafico +
+  theme_minimal(
+    base_family = "Lato",
+    ink = "gray10",
+    accent = "#C8102E"
+  ) +
+  forma
+```
+
+### Fundo creme
+
+```{r}
+#| label: tema-cores-creme
+#| fig-alt: "O mesmo gráfico sobre fundo creme. Os textos estão em marrom quase preto, a linha da Selic está em vermelho-tijolo, a da inflação está em marrom-acinzentado, e a faixa do período é um pouco mais escura que o fundo."
+grafico +
+  theme_minimal(
+    base_family = "Lato",
+    ink = "#17130E",
+    paper = "#FBF3E4",
+    accent = "#9A3324"
+  ) +
+  forma
+```
+
+### Fundo escuro
+
+```{r}
+#| label: tema-cores-escuro
+#| fig-alt: "O mesmo gráfico sobre fundo azul quase preto. O título e o subtítulo estão em branco levemente acinzentado, os números dos eixos estão em cinza, a linha da Selic está em vermelho-claro, a da inflação está em cinza, e a faixa do período é um pouco mais clara que o fundo."
+grafico +
+  theme_minimal(
+    base_family = "Lato",
+    ink = "#ECEAE4",
+    paper = "#1B1F27",
+    accent = "#FF7A6B"
+  ) +
+  forma
+```
+
+:::
+
+A versão creme combina com um relatório impresso ou com um site de fundo colorido, e a escura serve para uma apresentação. No fundo escuro, o `accent` precisa ser mais luminoso, porque o vermelho original perde contraste.
+
+Deixamos `textos` e `painel` de fora porque os seus cinzas são fixos, e tanto o subtítulo quanto o eixo ficariam apagados no fundo escuro. O gráfico final, sobre fundo branco, volta a usá-los. Para que esses tons também acompanhem o tema, eles precisam ser calculados a partir de `ink` e `paper`, dentro de uma função. O @sec-tema-proprio constrói essa função.
+
+Em gráficos com cores mapeadas, a paleta também pode ficar no tema. O elemento `palette.colour.discrete` recebe as cores das variáveis discretas, e toda escala de cor padrão passa a usá-las. O gráfico da seção anterior, por exemplo, dispensa `scale_color_manual()`.
+
+```{r}
+#| label: tema-paleta
+#| fig-alt: "Gráfico em degraus da Selic, em vermelho, e da inflação, em cinza, com a legenda acima do painel e as cores definidas no tema."
+#| fig-asp: 0.5
+com_legenda +
+  theme_sub_legend(position = "top", justification.top = "left") +
+  theme(palette.colour.discrete = cores_series)
+```
+
+A escolha das cores continua sendo a do @sec-cores. O tema só evita repeti-las em cada gráfico, e uma escala escrita no código, como `scale_color_manual()`, prevalece sobre ele.
+
+## Reaproveitar o tema
+
+Os ajustes deste capítulo não dependem da Selic. Um tema é um objeto como outro qualquer, então guardamos a soma dos ajustes e a aplicamos a outro gráfico, aqui o do PIB, do @sec-texto.
+
+```{r}
+#| label: tema-reaproveitar
+#| fig-alt: "Gráfico de linha do índice do PIB trimestral de 1996 a 2025, em vermelho, com o mesmo tema do gráfico da Selic: título em negrito com serifa, textos secundários em cinza, grade horizontal e uma linha no eixo horizontal."
+#| fig-asp: 0.5
+tema_relatorio <- theme_minimal(
+  base_family = "Lato",
+  ink = "gray10",
+  accent = "#C8102E"
+) +
+  painel +
+  textos
+
+ggplot(pib, aes(x = data, y = indice)) +
+  geom_line(aes(color = from_theme(accent)), linewidth = 1) +
+  labs(
+    title = "PIB quase dobrou em 30 anos",
+    subtitle = "PIB real por trimestre, índice: média de 1995 = 100",
+    x = NULL,
+    y = NULL,
+    caption = "Fonte: IBGE, via Banco Central do Brasil."
+  ) +
+  tema_relatorio
+```
+
+Em um relatório com muitos gráficos, `set_theme(tema_relatorio)` no início do documento torna esse o tema padrão, e nenhum gráfico precisa somá-lo. Os ajustes específicos continuam no próprio gráfico. Quando o mesmo tema serve a vários projetos, vale transformá-lo em uma função com argumentos e guardá-la em um pacote, como faz o @sec-tema-proprio.
+
+::: {.callout-note}
+
+## Se você aprendeu `ggplot2` antes da versão 4.0
+
+A versão 4.0 do `ggplot2` trouxe boa parte do que este capítulo usa.
+
+- As cores `ink`, `paper` e `accent` dos temas completos, e `from_theme()` para levá-las às camadas.
+- As paletas no tema, como `palette.colour.discrete`.
+- As funções `theme_sub_*()`, que substituem nomes longos como `axis.text.x` dentro de `theme()`.
+- O argumento `header_family`, para a fonte dos títulos.
+- O nome `set_theme()`, no lugar de `theme_set()`.
+
+:::
+
+## Juntando tudo
+
+O código abaixo produz a @fig-tema-final a partir das tabelas `juros`, `periodo` e `ultimo`, com as fontes Lato e Lora disponíveis. Cada trecho veio de uma seção anterior. O resultado é o mesmo de `grafico + tema_relatorio`, mas aqui o código aparece inteiro, pronto para copiar.
+
+```{r}
+#| label: tema-final-codigo
+#| ref.label: "fig-tema-final"
+#| fig-alt: "O gráfico pronto da Selic e da inflação, igual ao da abertura do capítulo, com a Selic em vermelho e a faixa cinza de março de 2021 a agosto de 2022."
+```
+
+## Exercícios
+
+1. Troque `theme_minimal()` por `theme_classic()` na @fig-tema-final. Que ajustes deixam de ser necessários, e quais passam a fazer falta?
+2. Some `theme_sub_axis(title = element_text(color = "#C8102E"))` a um gráfico com títulos nos dois eixos e depois troque por `theme_sub_axis_x()`. Use a herança para explicar a diferença.
+3. Refaça a @fig-tema-final com `header_family = "Lora"` e dê um título ao eixo vertical. Que fonte ele recebe, e como voltar à Lato só nele?
+4. Escolha outras duas fontes no Google Fonts, uma para o título e outra para o resto, e aplique-as ao gráfico. Os algarismos têm a mesma largura? Compare os números 1.111 e 8.080.
+5. Com o `ggtext`, pinte de vermelho só o trecho "13,75%" do título e deixe o resto em preto. O destaque ajuda ou atrapalha a leitura?
+6. Defina `ink`, `paper` e `accent` com as cores da sua empresa ou instituição e aplique-as a `grafico`. O contraste entre o texto e o fundo continua suficiente?
