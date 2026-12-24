@@ -189,7 +189,7 @@ ggplot(indice, aes(x = data, y = indice, color = classe)) +
 
 ## Espessura e ordem das linhas
 
-O argumento `linewidth` controla a espessura, e o padrão de 0,5 costuma ficar fino em um gráfico com poucas séries. A unidade se comporta de um jeito próprio, que @sec-tamanhos explica. Na @fig-linhas-espessura, 0,25 serve para muitas séries ou para contexto, e 1 dá presença a uma série principal. Com valores maiores, os movimentos pequenos da série começam a desaparecer.
+O argumento `linewidth` controla a espessura, e o padrão de 0,5 costuma ficar fino em um gráfico com poucas séries. A unidade se comporta de um jeito próprio, que o @sec-tamanhos explica. Na @fig-linhas-espessura, 0,25 serve para muitas séries ou para contexto, e 1 dá presença a uma série principal. Com valores maiores, os movimentos pequenos da série começam a desaparecer.
 
 ```{r}
 #| label: fig-linhas-espessura
@@ -247,7 +247,7 @@ As duas linhas cinza agora são iguais, então o leitor precisa de outra forma d
 
 O argumento `data` de `geom_text()` aceita uma função, que recebe os dados do gráfico e, aqui, mantém só a última data. O texto também precisa de espaço. A expansão de 20% no fim do eixo abre lugar para o texto, e `nudge_x = 60` afasta o rótulo em 60 unidades do eixo, que em um eixo de datas são dias. Como `color` está no mapeamento geral, o rótulo herda a cor da linha.
 
-No mesmo passo, definimos as marcas do eixo horizontal, com a última em janeiro de 2026, logo depois do fim da série. Sem essa definição, o eixo poderia criar marcas no espaço reservado aos rótulos. @sec-escalas trata dos eixos de datas.
+No mesmo passo, definimos as marcas do eixo horizontal, com a última em janeiro de 2026, logo depois do fim da série. Sem essa definição, o eixo poderia criar marcas no espaço reservado aos rótulos. O @sec-escalas trata dos eixos de datas.
 
 ```{r}
 #| label: linhas-rotulos
@@ -270,7 +270,7 @@ com_rotulos <- com_destaque +
 com_rotulos
 ```
 
-Os rótulos de `Industrial` e `Comercial` ficaram próximos, mas ainda legíveis. Quando as linhas terminam muito perto, precisamos de rótulos que se afastem sozinhos, tema de @sec-texto.
+Os rótulos de `Industrial` e `Comercial` ficaram próximos, mas ainda legíveis. Quando as linhas terminam muito perto, precisamos de rótulos que se afastem sozinhos, tema do @sec-texto.
 
 ## Textos e tema
 
@@ -360,7 +360,7 @@ O código abaixo produz a @fig-linhas-final a partir da tabela `indice`. Cada tr
 ```{r}
 #| label: linhas-final-codigo
 #| ref.label: "fig-linhas-final"
-#| eval: false
+#| fig-alt: "O gráfico pronto do consumo de energia, igual ao da abertura do capítulo, com a linha das residências em vermelho e o nome de cada classe no fim da sua linha."
 ```
 
 ## Exercícios

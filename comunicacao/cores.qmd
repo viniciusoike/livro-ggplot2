@@ -100,7 +100,7 @@ O ano fica guardado como texto, e assim cada ano vira uma categoria no eixo hori
 
 ## O gráfico padrão
 
-Cada combinação de grupo e ano vira um retângulo, desenhado por `geom_tile()`, e a cor do retângulo mostra a inflação do grupo naquele ano. @sec-calor trata desse tipo de gráfico. Como ponto de partida, mapeamos a variação anual em `fill`.
+Cada combinação de grupo e ano vira um retângulo, desenhado por `geom_tile()`, e a cor do retângulo mostra a inflação do grupo naquele ano. O @sec-calor trata desse tipo de gráfico. Como ponto de partida, mapeamos a variação anual em `fill`.
 
 ```{r}
 #| label: cores-padrao
@@ -160,7 +160,7 @@ A função `scale_fill_gradient2()` também põe a cor central no zero, sem pedi
 
 Com os limites simétricos, o branco está no lugar certo, mas quase todas as células ficaram pálidas. A escala precisa ir até 13 pontos para caber os poucos valores grandes, e apenas 12 das 126 células passam de 6 pontos, para cima ou para baixo. As demais ficam espremidas no meio, em tons que mal se distinguem. Para dar contraste às diferenças comuns, estreitamos os limites para -6 e 6.
 
-Limites mais estreitos que os dados exigem um cuidado. Como @sec-escalas mostrou, uma escala contínua transforma em `NA` os valores fora dos limites, e as escalas de cor contínuas pintam os `NA` de cinza. O argumento `oob`, de *out of bounds*, decide o que fazer com esses valores, e `scales::oob_squish` os traz para o limite mais próximo. Assim, uma diferença de 12 pontos recebe a mesma cor que uma de 6, e o leitor deixa de distinguir as 12 células do extremo entre si. A perda vale a troca neste gráfico, porque a pergunta é se o grupo ficou acima ou abaixo do índice, e a legenda vai avisar o corte.
+Limites mais estreitos que os dados exigem um cuidado. Como o @sec-escalas mostrou, uma escala contínua transforma em `NA` os valores fora dos limites, e as escalas de cor contínuas pintam os `NA` de cinza. O argumento `oob`, de *out of bounds*, decide o que fazer com esses valores, e `scales::oob_squish` os traz para o limite mais próximo. Assim, uma diferença de 12 pontos recebe a mesma cor que uma de 6, e o leitor deixa de distinguir as 12 células do extremo entre si. A perda vale a troca neste gráfico, porque a pergunta é se o grupo ficou acima ou abaixo do índice, e a legenda vai avisar o corte.
 
 ```{r}
 #| label: cores-extremos
@@ -174,15 +174,15 @@ paleta <- scale_fill_distiller(
 base + paleta
 ```
 
-Agora as linhas contam a história. Alimentação e bebidas, no topo, fica vermelha na maior parte dos anos, e comunicação, na base, fica azul em todos eles. Nenhuma escala de cor permite ler o valor exato de uma célula. Dividir a escala em faixas, com `scale_fill_fermenter()`, diz ao leitor em que intervalo cada célula está, tema que @sec-calor aprofunda. Quando os valores exatos importam, uma tabela serve melhor.
+Agora as linhas contam a história. Alimentação e bebidas, no topo, fica vermelha na maior parte dos anos, e comunicação, na base, fica azul em todos eles. Nenhuma escala de cor permite ler o valor exato de uma célula. Dividir a escala em faixas, com `scale_fill_fermenter()`, diz ao leitor em que intervalo cada célula está, tema que o @sec-calor aprofunda. Quando os valores exatos importam, uma tabela serve melhor.
 
 ## A legenda de cores
 
-No mapa de calor, cada célula é um valor, e rotular as 126 células encheria o gráfico de números que competem com as cores. Nesse caso, a legenda é necessária. Nos gráficos com poucas séries, como em @sec-linhas, o rótulo direto costuma funcionar melhor, porque poupa o leitor de ir e voltar entre o dado e a chave de cores.
+No mapa de calor, cada célula é um valor, e rotular as 126 células encheria o gráfico de números que competem com as cores. Nesse caso, a legenda é necessária. Nos gráficos com poucas séries, como no @sec-linhas, o rótulo direto costuma funcionar melhor, porque poupa o leitor de ir e voltar entre o dado e a chave de cores.
 
 Por padrão, a escala contínua usa uma barra de cores vertical e curta, à direita do painel. Ela rouba largura das células e, por ser curta, aproxima tons que o leitor precisa separar. Fazemos três mudanças. Fixamos as quebras a cada três pontos e escrevemos os rótulos à mão, com o sinal de mais nos valores positivos. Nas pontas, `≤ −6` e `≥ +6` avisam que a cor do extremo vale também para as diferenças maiores. A barra vai para cima do painel, onde fica horizontal e pode crescer. O título da legenda sai, porque o subtítulo vai dizer o que as cores medem.
 
-A posição vale para todas as legendas do gráfico e fica no tema. O tamanho da barra pertence a esta legenda, e por isso vai em `guide_colorbar()`, cujo argumento `theme` recebe `theme_sub_legend()`. Com `justification = "left"` e `location = "plot"`, a barra se alinha à margem esquerda do gráfico, como o título em @sec-colunas.
+A posição vale para todas as legendas do gráfico e fica no tema. O tamanho da barra pertence a esta legenda, e por isso vai em `guide_colorbar()`, cujo argumento `theme` recebe `theme_sub_legend()`. Com `justification = "left"` e `location = "plot"`, a barra se alinha à margem esquerda do gráfico, como o título no @sec-colunas.
 
 ```{r}
 #| label: cores-legenda
@@ -265,7 +265,7 @@ plot_paleta(scale_color_viridis_d(), "viridis") +
 
 Com nove grupos, nenhuma das paletas dá a cada um uma cor fácil de identificar. A saída é usar a cor só para os grupos que o texto discute e deixar os demais em cinza, como contexto. As linhas cinza continuam no gráfico e mostram onde os grupos em destaque estão em relação aos outros.
 
-Para isso, usamos duas camadas. A primeira desenha todos os grupos com uma cor fixa, fora do `aes()`, e dispensa a escala. A segunda desenha só os grupos em destaque, com a cor mapeada. Entre camadas, a que vem depois fica por cima, e dentro de uma mesma camada vale a ordem dos grupos, como @sec-linhas mostrou. A escala lista apenas as duas cores em destaque. Elas repetem os extremos da paleta `"RdBu"`, porque alimentação e bebidas terminou acima do índice geral, e comunicação, abaixo dele. Os rótulos no fim das linhas dispensam a legenda, como em @sec-linhas, e as quebras do eixo seguem o mesmo capítulo.
+Para isso, usamos duas camadas. A primeira desenha todos os grupos com uma cor fixa, fora do `aes()`, e dispensa a escala. A segunda desenha só os grupos em destaque, com a cor mapeada. Entre camadas, a que vem depois fica por cima, e dentro de uma mesma camada vale a ordem dos grupos, como o @sec-linhas mostrou. A escala lista apenas as duas cores em destaque. Elas repetem os extremos da paleta `"RdBu"`, porque alimentação e bebidas terminou acima do índice geral, e comunicação, abaixo dele. Os rótulos no fim das linhas dispensam a legenda, como no @sec-linhas, e as quebras do eixo seguem o mesmo capítulo.
 
 ```{r}
 #| label: cores-cinza
@@ -308,13 +308,13 @@ Além de escolher a paleta, evitamos deixar a cor sozinha. No gráfico de linhas
 
 ## Cores para o trabalho
 
-Em uma empresa, vale escolher as cores uma vez e reaproveitá-las em todos os gráficos. No R, a paleta vira um vetor nomeado, como `paleta_empresa <- c(principal = "#1F4E79", destaque = "#C8102E", contexto = "gray70")`, e o código passa a dizer `paleta_empresa[["destaque"]]` em vez de um código hexadecimal. Esse vetor entra em `scale_color_manual()` e `scale_fill_manual()`, como os destaques do gráfico de linhas. O [guia de cores da Datawrapper](https://www.datawrapper.de/blog/colors-for-data-vis-style-guides) mostra como várias redações e organizações montaram as suas paletas, e @sec-tema-proprio leva a paleta para dentro de um tema próprio.
+Em uma empresa, vale escolher as cores uma vez e reaproveitá-las em todos os gráficos. No R, a paleta vira um vetor nomeado, como `paleta_empresa <- c(principal = "#1F4E79", destaque = "#C8102E", contexto = "gray70")`, e o código passa a dizer `paleta_empresa[["destaque"]]` em vez de um código hexadecimal. Esse vetor entra em `scale_color_manual()` e `scale_fill_manual()`, como os destaques do gráfico de linhas. O [guia de cores da Datawrapper](https://www.datawrapper.de/blog/colors-for-data-vis-style-guides) mostra como várias redações e organizações montaram as suas paletas, e o @sec-tema-proprio leva a paleta para dentro de um tema próprio.
 
 ## Textos e tema
 
-O título afirma o resultado, como @sec-texto detalha, e o subtítulo diz o que as cores medem e em que unidade.
+O título afirma o resultado, como o @sec-texto detalha, e o subtítulo diz o que as cores medem e em que unidade.
 
-No tema, partimos de `theme_minimal()` e retiramos a grade, que só cruzaria os retângulos. O argumento `box.spacing` aproxima a legenda do painel. Fora do tema, as bordas brancas, com `color = "white"` e `linewidth = 0.8` em `geom_tile()`, separam as células, e @sec-calor trata delas. A expansão zero nas duas escalas discretas, tema de @sec-escalas, encosta os nomes dos grupos e os anos nos retângulos.
+No tema, partimos de `theme_minimal()` e retiramos a grade, que só cruzaria os retângulos. O argumento `box.spacing` aproxima a legenda do painel. Fora do tema, as bordas brancas, com `color = "white"` e `linewidth = 0.8` em `geom_tile()`, separam as células, e o @sec-calor trata delas. A expansão zero nas duas escalas discretas, tema do @sec-escalas, encosta os nomes dos grupos e os anos nos retângulos.
 
 ```{r}
 #| label: cores-tema
@@ -355,7 +355,8 @@ O código abaixo produz a @fig-cores-final. Cada trecho veio de uma seção ante
 ```{r}
 #| label: cores-final-codigo
 #| ref.label: "fig-cores-final"
-#| eval: false
+#| fig-alt: "O mapa de calor pronto, igual ao da abertura do capítulo, com os grupos do IPCA nas linhas, os anos nas colunas e uma escala do azul ao vermelho."
+#| fig-asp: 0.6
 ```
 
 ## Exercícios
