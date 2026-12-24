@@ -983,11 +983,11 @@
       "Author": "Vinicius Oike [aut, cre, cph] (ORCID: <https://orcid.org/0009-0005-8015-9189>)",
       "Maintainer": "Vinicius Oike <viniciusor@ekio.io>",
       "RemoteType": "github",
-      "RemoteHost": "api.github.com",
       "RemoteUsername": "viniciusoike",
       "RemoteRepo": "dadosgg",
       "RemoteRef": "main",
-      "RemoteSha": "99135503198ba82565994ef47bd7dccdc87c776f"
+      "RemoteSha": "018dc28a8554a6d0eae6ceb70a713eb97dda956e",
+      "RemoteHost": "api.github.com"
     },
     "dbplyr": {
       "Package": "dbplyr",
