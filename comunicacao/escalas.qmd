@@ -210,7 +210,7 @@ eixo_datas <- scale_x_date(
 base + eixo_indice + eixo_datas
 ```
 
-Para quebras regulares, o argumento `date_breaks` aceita um texto, como `"10 years"`, mas escolhe sozinho o ponto de partida. Nesta série, ele marcaria 1987, 1997, 2007, 2017 e 2027, e a última marca cairia na folga do eixo, depois do fim dos dados. Quando a partida importa, `seq()` fixa a primeira data, como @sec-linhas fez com `by = "2 years"`.
+Para quebras regulares, o argumento `date_breaks` aceita um texto, como `"10 years"`, mas escolhe sozinho o ponto de partida. Nesta série, ele marcaria 1987, 1997, 2007, 2017 e 2027, e a última marca cairia na folga do eixo, depois do fim dos dados. Quando a partida importa, `seq()` fixa a primeira data, como o @sec-linhas fez com `by = "2 years"`.
 
 Em séries mais curtas, o eixo precisa dos meses, e com eles aparece o idioma. Os códigos `%b` e `%B`, que escrevem o mês abreviado e por extenso, seguem o idioma do sistema, que em muitos computadores é o inglês. As funções `label_date()` e `label_date_short()` aceitam o argumento `locale`, que escreve os meses em português independentemente do sistema. Esse argumento usa o pacote `stringi`, que o `tidyr` já instala. Para mostrar, separamos a inflação mensal de 2020 a 2022.
 
@@ -246,7 +246,7 @@ ggplot(pandemia, aes(x = data, y = variacao)) +
 
 Os limites definem o intervalo de valores que a escala aceita. Por padrão, a escala transforma em `NA` cada valor fora dele antes de qualquer cálculo. Portanto, limites na escala cortam os dados. Para apenas aproximar a visão, usamos `coord_cartesian()`, que mantém todos os dados e muda o enquadramento do painel.
 
-Na @fig-escalas-limites, ampliamos a inflação mensal para enxergar os anos depois do real, com os mesmos limites nos dois gráficos, de -1% a 4% ao mês. À esquerda, `limits` transforma em `NA` os 168 meses fora dessa faixa, e a linha só reaparece de vez em agosto de 1994, porque julho ainda teve inflação de 6,84%. À direita, `coord_cartesian()` mantém os dados, e a linha cruza a borda do painel quando a inflação passa do topo. O topo fica em 4,25%, e não em 4%, porque o painel inclui a folga da escala. Por isso, um mês como setembro de 1980, com 4,23%, aparece à direita e some à esquerda. O pacote `patchwork`, que junta os dois gráficos com `+`, é o assunto de @sec-multiplos.
+Na @fig-escalas-limites, ampliamos a inflação mensal para enxergar os anos depois do real, com os mesmos limites nos dois gráficos, de -1% a 4% ao mês. À esquerda, `limits` transforma em `NA` os 168 meses fora dessa faixa, e a linha só reaparece de vez em agosto de 1994, porque julho ainda teve inflação de 6,84%. À direita, `coord_cartesian()` mantém os dados, e a linha cruza a borda do painel quando a inflação passa do topo. O topo fica em 4,25%, e não em 4%, porque o painel inclui a folga da escala. Por isso, um mês como setembro de 1980, com 4,23%, aparece à direita e some à esquerda. O pacote `patchwork`, que junta os dois gráficos com `+`, é o assunto do @sec-multiplos.
 
 ```{r}
 #| label: fig-escalas-limites
@@ -269,7 +269,7 @@ mensal <- ggplot(ipca, aes(x = data, y = variacao)) +
 
 O gráfico da esquerda vem com um aviso de que o `ggplot2` removeu 75 linhas, e não 168. A diferença vem de `geom_line()`, que descarta só os `NA` das pontas da série e usa os do meio para interromper a linha. O aviso, portanto, depende da camada e pode subestimar o corte.
 
-Em um gráfico de linha, o corte é visível. Em outras camadas, ele pode passar despercebido e mudar o resultado. Uma média calculada por `stat_summary()` ou uma reta de `geom_smooth()` usam só os dados que sobraram, e uma coluna que começa fora dos limites desaparece, como @sec-colunas mostrou. Por isso, reservamos `limits` para fixar o intervalo da escala, como fazer o eixo começar no zero com `limits = c(0, NA)`, e usamos `coord_cartesian()` para o zoom.
+Em um gráfico de linha, o corte é visível. Em outras camadas, ele pode passar despercebido e mudar o resultado. Uma média calculada por `stat_summary()` ou uma reta de `geom_smooth()` usam só os dados que sobraram, e uma coluna que começa fora dos limites desaparece, como o @sec-colunas mostrou. Por isso, reservamos `limits` para fixar o intervalo da escala, como fazer o eixo começar no zero com `limits = c(0, NA)`, e usamos `coord_cartesian()` para o zoom.
 
 ## Expansão
 
@@ -292,7 +292,7 @@ scale_y_continuous(
 )
 ```
 
-Esse trecho mostra como a expansão se soma aos limites. Com `limits = c(0, NA)`, o intervalo da escala começa no zero, mas o painel ainda começa 5% da amplitude abaixo dele. Ao zerar a folga inferior, `expansion(mult = c(0, 0.05))` faz o painel começar exatamente no zero e mantém a folga do topo, como a @sec-colunas fez com as colunas.
+Esse trecho mostra como a expansão se soma aos limites. Com `limits = c(0, NA)`, o intervalo da escala começa no zero, mas o painel ainda começa 5% da amplitude abaixo dele. Ao zerar a folga inferior, `expansion(mult = c(0, 0.05))` faz o painel começar exatamente no zero e mantém a folga do topo, como o @sec-colunas fez com as colunas.
 
 A unidade de `add` depende da escala. Em um eixo de datas, ela é medida em dias, e `expansion(add = 365)` abre cerca de um ano em cada ponta. Em uma escala logarítmica, ela é medida depois da transformação, e `add = 1` estende o eixo por um fator de dez. No índice do IPCA, a folga padrão funciona. Ela soma 5% de uma amplitude de quase 12 unidades de `log10`, o que basta para incluir as marcas de 100 e de 100 trilhões sem que a linha encoste nas bordas.
 
@@ -335,7 +335,7 @@ O código abaixo produz a @fig-escalas-final. Cada trecho veio de uma seção an
 ```{r}
 #| label: escalas-final-codigo
 #| ref.label: "fig-escalas-final"
-#| eval: false
+#| fig-alt: "O gráfico pronto do IPCA, igual ao da abertura do capítulo, com o eixo vertical em escala logarítmica."
 ```
 
 ## Exercícios

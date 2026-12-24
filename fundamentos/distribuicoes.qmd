@@ -219,7 +219,7 @@ base +
   )
 ```
 
-Para mais de três grupos, as curvas sobrepostas viram um emaranhado. Nesse caso, usamos pequenos múltiplos, tema de @sec-multiplos, ou resumimos cada grupo com um boxplot.
+Para mais de três grupos, as curvas sobrepostas viram um emaranhado. Nesse caso, usamos pequenos múltiplos, tema do @sec-multiplos, ou resumimos cada grupo com um boxplot.
 
 ## Boxplot
 
@@ -275,7 +275,7 @@ com_destaque
 
 ## Textos e tema
 
-O eixo horizontal parte de zero, e assim a distância entre as medianas mostra a proporção entre elas, o que sustenta o título. Marcamos quebras a cada R$ 2.000 e, como em @sec-dispersao, deixamos a unidade no título do eixo. O subtítulo explica o que são os pontos e a linha vermelha, e dispensa uma legenda. A grade vertical ajuda a ler os valores, e a horizontal sai, porque cada linha já tem um nome. Os nomes das regiões recebem 10 pontos, como nas colunas.
+O eixo horizontal parte de zero, e assim a distância entre as medianas mostra a proporção entre elas, o que sustenta o título. Marcamos quebras a cada R$ 2.000 e, como no @sec-dispersao, deixamos a unidade no título do eixo. O subtítulo explica o que são os pontos e a linha vermelha, e dispensa uma legenda. A grade vertical ajuda a ler os valores, e a horizontal sai, porque cada linha já tem um nome. Os nomes das regiões recebem 10 pontos, como nas colunas.
 
 ```{r}
 #| label: distribuicoes-tema
@@ -315,7 +315,8 @@ O código abaixo produz a @fig-distribuicoes-final a partir da tabela `renda`. C
 ```{r}
 #| label: distribuicoes-final-codigo
 #| ref.label: "fig-distribuicoes-final"
-#| eval: false
+#| fig-alt: "O gráfico pronto da renda por região, igual ao da abertura do capítulo, com um boxplot para cada região, pontos cinza e medianas em vermelho."
+#| fig-asp: 0.6
 ```
 
 ## Exercícios

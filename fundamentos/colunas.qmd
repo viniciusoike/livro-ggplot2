@@ -133,9 +133,9 @@ plot_largura(0.9) + plot_largura(0.75) + plot_largura(0.5)
 
 ## A base no zero
 
-A altura de uma coluna representa um valor, e por isso ela precisa partir do zero. Se a base muda, a proporção entre as colunas deixa de corresponder à proporção entre os valores. O `ggplot2` protege parcialmente contra esse erro. Com `scale_x_continuous(limits = c(20, NA))`, por exemplo, a coluna começa fora dos limites, e as colunas desaparecem do gráfico. Quando o intervalo que interessa está longe do zero, a saída costuma ser trocar a forma, e @sec-linhas e @sec-lollipop mostram alternativas.
+A altura de uma coluna representa um valor, e por isso ela precisa partir do zero. Se a base muda, a proporção entre as colunas deixa de corresponder à proporção entre os valores. O `ggplot2` protege parcialmente contra esse erro. Com `scale_x_continuous(limits = c(20, NA))`, por exemplo, a coluna começa fora dos limites, e as colunas desaparecem do gráfico. Quando o intervalo que interessa está longe do zero, a saída costuma ser trocar a forma, e o @sec-linhas e o @sec-lollipop mostram alternativas.
 
-Mesmo com a base correta, o padrão deixa um espaço entre o zero e o início das colunas. Por padrão, o `ggplot2` acrescenta a cada extremidade de um eixo contínuo 5% da amplitude da escala, que aqui vai de zero ao maior valor. Essa folga é útil para pontos, mas faz as colunas parecerem soltas. A função `expansion()` controla esse espaço, e `mult = c(0, 0.08)` tira a folga do início e deixa 8% no fim. Usaremos essa folga final para os rótulos na próxima seção. Guardamos a escala em um objeto, que pode ser somado a qualquer gráfico. @sec-escalas trata da expansão em geral.
+Mesmo com a base correta, o padrão deixa um espaço entre o zero e o início das colunas. Por padrão, o `ggplot2` acrescenta a cada extremidade de um eixo contínuo 5% da amplitude da escala, que aqui vai de zero ao maior valor. Essa folga é útil para pontos, mas faz as colunas parecerem soltas. A função `expansion()` controla esse espaço, e `mult = c(0, 0.08)` tira a folga do início e deixa 8% no fim. Usaremos essa folga final para os rótulos na próxima seção. Guardamos a escala em um objeto, que pode ser somado a qualquer gráfico. O @sec-escalas trata da expansão em geral.
 
 ```{r}
 #| label: colunas-expansao
@@ -153,9 +153,9 @@ Com sete colunas, o leitor consegue ler cada valor no próprio gráfico. Os rót
 
 O primeiro é o alinhamento. Com `hjust = 0`, o texto começa no fim da coluna, e `nudge_x = 2` afasta esse início em duas unidades do eixo. Valores negativos como `hjust = -0.3` também afastam o texto, mas a distância depende da largura do rótulo, de modo que números de três dígitos ficam mais longe da coluna do que números de dois.
 
-O segundo é a unidade do tamanho. Em `geom_text()`, `size` usa milímetros por padrão, enquanto os tamanhos do tema usam pontos. Com `size.unit = "pt"`, os dois falam a mesma língua, e o rótulo pode acompanhar o texto do eixo. @sec-tamanhos explica essas unidades em detalhe.
+O segundo é a unidade do tamanho. Em `geom_text()`, `size` usa milímetros por padrão, enquanto os tamanhos do tema usam pontos. Com `size.unit = "pt"`, os dois falam a mesma língua, e o rótulo pode acompanhar o texto do eixo. O @sec-tamanhos explica essas unidades em detalhe.
 
-O terceiro é a precisão. A função `round()` remove casas decimais que não ajudam a comparar as regiões. Em rótulos com decimais, precisamos também da vírgula brasileira, que aparece em @sec-escalas. Assim como a escala, a camada de rótulos fica guardada em um objeto.
+O terceiro é a precisão. A função `round()` remove casas decimais que não ajudam a comparar as regiões. Em rótulos com decimais, precisamos também da vírgula brasileira, que aparece no @sec-escalas. Assim como a escala, a camada de rótulos fica guardada em um objeto.
 
 ```{r}
 #| label: colunas-rotulos
@@ -176,7 +176,7 @@ base +
 
 ## Destacar uma coluna
 
-Todas as colunas têm a mesma cor, então nada aponta para a mensagem do gráfico. Mapeamos em `fill` uma comparação, que separa a região Centro das demais, e definimos as cores em `scale_fill_manual()`. Os nomes em `values` ligam cada resultado a uma cor, o que evita trocas se a ordem dos valores mudar. O cinza mantém as outras regiões como contexto. Com `guide = "none"`, retiramos a legenda, porque o título já diz qual é a região em destaque. @sec-cores desenvolve esse uso do cinza.
+Todas as colunas têm a mesma cor, então nada aponta para a mensagem do gráfico. Mapeamos em `fill` uma comparação, que separa a região Centro das demais, e definimos as cores em `scale_fill_manual()`. Os nomes em `values` ligam cada resultado a uma cor, o que evita trocas se a ordem dos valores mudar. O cinza mantém as outras regiões como contexto. Com `guide = "none"`, retiramos a legenda, porque o título já diz qual é a região em destaque. O @sec-cores desenvolve esse uso do cinza.
 
 ```{r}
 #| label: colunas-destaque
@@ -199,7 +199,7 @@ O último passo retira o que sobrou e alinha os textos. Um título que afirma o 
 
 Em gráficos horizontais, vale olhar também para a margem esquerda. O `ggplot2` alinha o título ao painel, que começa depois dos nomes das categorias. Com `theme_sub_plot(title.position = "plot")`, o título e o subtítulo passam a começar na margem esquerda do gráfico inteiro. Fazemos o mesmo com a fonte, usando `caption.position` e `hjust = 0`.
 
-Esses ajustes usam as funções `theme_sub_*()`, que o `ggplot2` 4.0 criou para reunir os elementos de cada parte do gráfico. Usamos `theme_sub_panel()` para o painel, `theme_sub_axis_x()` e `theme_sub_axis_y()` para os eixos e `theme_sub_plot()` para os textos em volta do painel. Cada argumento é o nome do elemento sem a parte que a função já indica. Assim, `theme_sub_plot(title.position = "plot")` equivale a `theme(plot.title.position = "plot")`, e `theme_sub_axis_x(text = element_blank())` equivale a `theme(axis.text.x = element_blank())`. Seguimos essa forma no resto do livro, porque ela agrupa os ajustes de cada parte. O que não pertence a uma parte, como `text`, continua em `theme()`. @sec-tipografia-temas trata dos elementos do tema.
+Esses ajustes usam as funções `theme_sub_*()`, que o `ggplot2` 4.0 criou para reunir os elementos de cada parte do gráfico. Usamos `theme_sub_panel()` para o painel, `theme_sub_axis_x()` e `theme_sub_axis_y()` para os eixos e `theme_sub_plot()` para os textos em volta do painel. Cada argumento é o nome do elemento sem a parte que a função já indica. Assim, `theme_sub_plot(title.position = "plot")` equivale a `theme(plot.title.position = "plot")`, e `theme_sub_axis_x(text = element_blank())` equivale a `theme(axis.text.x = element_blank())`. Seguimos essa forma no resto do livro, porque ela agrupa os ajustes de cada parte. O que não pertence a uma parte, como `text`, continua em `theme()`. O @sec-tipografia-temas trata dos elementos do tema.
 
 ```{r}
 #| label: colunas-tema
@@ -294,7 +294,8 @@ O código abaixo produz a @fig-colunas-final. Cada trecho veio de uma seção an
 ```{r}
 #| label: colunas-final-codigo
 #| ref.label: "fig-colunas-final"
-#| eval: false
+#| fig-alt: "O gráfico pronto dos empregos por região, igual ao da abertura do capítulo, com a coluna da região Centro em vermelho."
+#| fig-asp: 0.5
 ```
 
 ## Exercícios

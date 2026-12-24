@@ -265,7 +265,7 @@ Nomear todas as zonas tornaria o gráfico ilegível. Um gráfico de dispersão r
 
 Com `geom_text()`, os rótulos cairiam em cima dos pontos, e cada caso precisaria de um ajuste manual. A função `geom_text_repel()`, do pacote `ggrepel`, afasta os rótulos dos pontos e entre si, mas enxerga apenas os pontos da própria camada. Por isso, passamos a tabela inteira, com um rótulo vazio nas zonas que não queremos nomear. Assim, o texto também evita os pontos sem nome. Com `max.overlaps = Inf`, a função não descarta nenhum rótulo, mesmo em uma região cheia de pontos.
 
-Os outros argumentos cuidam do acabamento. O algoritmo é aleatório, e `seed` reproduz a mesma disposição quando o tamanho da figura e as fontes não mudam. Com `min.segment.length = 0`, permitimos segmentos mesmo quando são muito curtos, e `box.padding` define a folga em volta do texto. Essa função não aceita `size.unit`, então convertemos os pontos em milímetros com `10 / .pt`. @sec-texto trata de rótulos em outros casos.
+Os outros argumentos cuidam do acabamento. O algoritmo é aleatório, e `seed` reproduz a mesma disposição quando o tamanho da figura e as fontes não mudam. Com `min.segment.length = 0`, permitimos segmentos mesmo quando são muito curtos, e `box.padding` define a folga em volta do texto. Essa função não aceita `size.unit`, então convertemos os pontos em milímetros com `10 / .pt`. O @sec-texto trata de rótulos em outros casos.
 
 ```{r}
 #| label: dispersao-rotulos
@@ -287,7 +287,7 @@ com_rotulos
 
 ## Textos e tema
 
-Ao contrário das colunas com rótulos, este gráfico mantém os eixos e os seus títulos, porque o leitor precisa dos dois para interpretar a posição de cada ponto. A grade também fica, sem as linhas secundárias, pois ajuda a estimar os valores. O subtítulo explica o que é cada ponto e o que significa a cor, e assim dispensa a legenda. Os números dos eixos seguem o formato brasileiro, tema de @sec-escalas.
+Ao contrário das colunas com rótulos, este gráfico mantém os eixos e os seus títulos, porque o leitor precisa dos dois para interpretar a posição de cada ponto. A grade também fica, sem as linhas secundárias, pois ajuda a estimar os valores. O subtítulo explica o que é cada ponto e o que significa a cor, e assim dispensa a legenda. Os números dos eixos seguem o formato brasileiro, tema do @sec-escalas.
 
 ```{r}
 #| label: dispersao-tema
@@ -320,7 +320,7 @@ O código abaixo produz a @fig-dispersao-final a partir da tabela `zonas`. Cada 
 ```{r}
 #| label: dispersao-final-codigo
 #| ref.label: "fig-dispersao-final"
-#| eval: false
+#| fig-alt: "O gráfico pronto de renda e automóveis, igual ao da abertura do capítulo, com os pontos da região Centro em vermelho e a reta de tendência."
 ```
 
 ## Exercícios
