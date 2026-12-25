@@ -114,7 +114,7 @@ precos <- ipca_grupos |>
   mutate(serie = "Alimentos") |>
   select(data, serie, variacao) |>
   bind_rows(geral) |>
-  filter(data >= as.Date("2019-12-01")) |>
+  filter(between(data, as.Date("2019-12-01"), as.Date("2025-12-01"))) |>
   mutate(
     indice = cumprod(1 + variacao / 100),
     alta = 100 * (indice / first(indice) - 1),
@@ -122,7 +122,7 @@ precos <- ipca_grupos |>
   )
 
 ultimo <- precos |>
-  slice_max(data) |>
+  slice_max(data, by = serie) |>
   mutate(rotulo = paste0(serie, "\n+", round(alta), "%"))
 
 ultimo
@@ -132,7 +132,7 @@ A tabela `ultimo` guarda o último mês de cada série e o texto dos rótulos. O
 
 ## O mesmo gráfico em três arquivos
 
-Começamos com um gráfico que já passou pelos capítulos anteriores. As camadas têm tamanhos fixos, como fizemos até aqui, e a escala do eixo horizontal abre espaço para os rótulos com `expansion()`. O tema segue o @sec-tipografia-temas, mas os tamanhos dos textos agora usam `rel()`, por um motivo que aparece adiante.
+Começamos com um gráfico que já passou pelos capítulos anteriores. As camadas têm tamanhos fixos, como fizemos até aqui, e a escala do eixo horizontal abre espaço para os rótulos com `expansion()`. O tema segue o @sec-tipografia-temas, mas os tamanhos dos textos agora usam `rel()`, por um motivo que aparece adiante. As fontes são a Lato e a Lora, e o mesmo capítulo mostra como instalá-las. Com outra fonte, os textos mudam de largura, e os cortes e as margens que veremos mudam também.
 
 ```{r}
 #| label: tamanhos-base
@@ -233,7 +233,7 @@ grafico_fixo + tema
 #| label: tamanhos-salvar-10
 #| eval: false
 ggsave(
-  "precos.png",
+  "precos-10cm.png",
   grafico_fixo + tema,
   width = 10,
   height = 5.6,
@@ -254,7 +254,7 @@ grafico_fixo + tema
 #| label: tamanhos-salvar-16
 #| eval: false
 ggsave(
-  "precos.png",
+  "precos-16cm.png",
   grafico_fixo + tema,
   width = 16,
   height = 9,
@@ -277,7 +277,7 @@ grafico_fixo + tema
 #| label: tamanhos-salvar-30
 #| eval: false
 ggsave(
-  "precos.png",
+  "precos-30cm.png",
   grafico_fixo + tema,
   width = 30,
   height = 16.9,
@@ -345,7 +345,7 @@ ggplot(precos, aes(x = data, y = alta, color = serie)) +
 
 ```{r}
 #| label: tamanhos-texto-mm
-#| fig-alt: "O mesmo gráfico com os valores +54% e +39% em letras quase três vezes maiores, que passam da borda direita do painel."
+#| fig-alt: "O mesmo gráfico com os valores +54% e +39% em letras quase três vezes maiores. A borda direita do painel corta os dois sinais de porcentagem."
 ggplot(precos, aes(x = data, y = alta, color = serie)) +
   geom_line(linewidth = 1) +
   geom_text(
@@ -627,7 +627,7 @@ grafico + tema_margem
 #| label: tamanhos-salvar-72
 #| eval: false
 ggsave(
-  "precos.png",
+  "precos-72dpi.png",
   grafico + tema_margem,
   width = 16,
   height = 9,
@@ -651,7 +651,7 @@ grafico + tema_margem
 #| label: tamanhos-salvar-300
 #| eval: false
 ggsave(
-  "precos.png",
+  "precos-300dpi.png",
   grafico + tema_margem,
   width = 16,
   height = 9,
@@ -662,7 +662,7 @@ ggsave(
 
 :::
 
-Com `units = "px"`, fixamos o número de pixels, e o `dpi` passa a definir a largura física. Uma imagem de 1.600 pixels tem 40,6 cm a 100 dpi e 13,5 cm a 300 dpi, e as letras parecem três vezes maiores no segundo arquivo. Quando um site ou uma rede social pede uma medida em pixels, preferimos escolher a largura em centímetros e calcular o `dpi` que chega a esse número de pixels. A próxima seção traz um exemplo.
+Com `units = "px"`, fixamos o número de pixels, e o `dpi` passa a definir a largura física. Uma imagem de 1.600 pixels tem 40,6 cm a 100 dpi e 13,5 cm a 300 dpi, e, quando as duas versões aparecem com a mesma largura na tela, as letras da segunda parecem três vezes maiores. Quando um site ou uma rede social pede uma medida em pixels, preferimos escolher a largura em centímetros e calcular o `dpi` que chega a esse número de pixels. A próxima seção traz um exemplo.
 
 O PNG serve para telas, slides e a maioria dos relatórios. Para impressão profissional, um PDF guarda as formas em vez dos pixels e continua nítido em qualquer ampliação. O dispositivo padrão de PDF do R não encontra fontes como a Lato. Com `device = cairo_pdf`, o R usa as fontes instaladas no sistema. Uma fonte carregada só com `require_font()` ou `add_fonts()` não entra nessa lista, e o PDF troca a letra sem avisar. Por isso, instalamos a fonte no sistema antes de salvar em PDF.
 
@@ -739,6 +739,7 @@ ggsave(
 #| label: tamanhos-celular-depois
 #| echo: false
 #| dpi: 343
+#| fig-retina: 1
 #| fig-width: 3.15
 #| fig-asp: 1.25
 #| out-width: "300px"
@@ -773,7 +774,7 @@ O código abaixo produz a @fig-tamanhos-final a partir das tabelas `precos` e `u
 #| fig-alt: "O gráfico pronto da alta dos alimentos e do IPCA, igual ao da abertura do capítulo, com os rótulos na margem direita."
 ```
 
-Para salvá-lo, usamos as dimensões do relatório. Sem o nome de um objeto, `ggsave()` salva o último gráfico exibido. Se o gráfico for para outro lugar, começamos pela largura e ajustamos o `base_size` e a margem.
+Para salvá-lo, usamos as dimensões do relatório. Sem o nome de um objeto, `ggsave()` salva o último gráfico criado ou modificado, mesmo que ele não tenha aparecido na tela. Se o gráfico for para outro lugar, começamos pela largura e ajustamos o `base_size` e a margem.
 
 ```{r}
 #| label: tamanhos-final-ggsave
