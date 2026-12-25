@@ -1,7 +1,791 @@
 # Tamanhos e medidas {#sec-tamanhos}
 
-::: {.callout-note}
-Em breve. Este capítulo vai tratar de `base_size`, pontos e milímetros, `linewidth`, margens e das dimensões do arquivo em `ggsave()`.
+<!-- Origem: novo -->
+
+```{r}
+#| label: setup
+#| include: false
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+
+# The files in fontes/ make the render independent of the installed fonts.
+systemfonts::add_fonts(
+  list.files(here::here("fontes"), pattern = "\\.ttf$", full.names = TRUE)
+)
+
+# Every figure is 16 x 9 cm unless the chunk says otherwise.
+knitr::opts_chunk$set(fig.width = 16 / 2.54, fig.asp = 9 / 16)
+```
+
+```{r}
+#| label: setup-dados
+#| ref.label: "dados-precos"
+#| include: false
+```
+
+Um gráfico que parece pronto no RStudio pode chegar ao relatório com letras minúsculas ou perder um pedaço do rótulo no slide. Isso acontece porque o texto, as linhas e os pontos têm medidas físicas, que não acompanham o tamanho do arquivo. Este capítulo mostra como escolher essas medidas a partir do lugar em que o gráfico vai aparecer. O exemplo parte de uma pergunta sobre o custo de vida: quanto os alimentos subiram além da inflação desde 2020? A @fig-tamanhos-final responde que eles ficaram 54% mais caros até o fim de 2025, enquanto o IPCA subiu 39%.
+
+```{r}
+#| label: fig-tamanhos-final
+#| echo: false
+#| fig-cap: "Os alimentos subiram 54% entre dezembro de 2019 e dezembro de 2025, e o IPCA, 39%. O arquivo tem 16 × 9 cm."
+#| fig-alt: "Gráfico com duas linhas que partem de zero em dezembro de 2019. A dos alimentos, em vermelho, sobe mais rápido, chega perto de 40% em 2023, atinge 55% em 2025 e termina em 54%. A do IPCA, em cinza, sobe de forma mais gradual e termina em 39%. Um ponto marca o fim de cada linha, e os rótulos Alimentos +54% e IPCA +39% aparecem à direita, fora do painel."
+ggplot(precos, aes(x = data, y = alta, color = serie)) +
+  geom_line(aes(linewidth = from_theme(linewidth * 2))) +
+  geom_point(data = ultimo, aes(size = from_theme(pointsize * 1.6))) +
+  geom_label(
+    data = ultimo,
+    aes(label = rotulo, size = from_theme(fontsize * 0.9)),
+    hjust = 0,
+    label.padding = unit(8, "pt"),
+    fill = NA,
+    border.color = NA,
+    lineheight = 0.95,
+    fontface = "bold"
+  ) +
+  scale_x_date(
+    breaks = seq(as.Date("2020-01-01"), as.Date("2025-01-01"), by = "1 year"),
+    date_labels = "%Y",
+    expand = expansion(mult = 0.01)
+  ) +
+  scale_y_continuous(
+    breaks = c(0, 20, 40),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+  scale_color_manual(
+    values = c(Alimentos = "#C8102E", IPCA = "gray40"),
+    guide = "none"
+  ) +
+  coord_cartesian(ylim = c(0, NA), clip = "off") +
+  labs(
+    title = "Alimentos subiram 54% em seis anos, e o IPCA, 39%",
+    subtitle = "Alta acumulada desde dezembro de 2019, em %",
+    x = NULL,
+    y = NULL,
+    caption = "Fonte: IBGE. Alimentos: grupo Alimentação e bebidas do IPCA."
+  ) +
+  theme_minimal(
+    base_size = 11,
+    base_family = "Lato",
+    ink = "gray10",
+    accent = "#C8102E"
+  ) +
+  theme_sub_panel(
+    grid.major.x = element_blank(),
+    grid.minor = element_blank()
+  ) +
+  theme_sub_axis(text = element_text(size = rel(0.9), color = "gray40")) +
+  theme_sub_axis_x(
+    line = element_line(color = "gray40"),
+    ticks = element_line(color = "gray40")
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    title = element_text(family = "Lora", face = "bold", size = rel(1.45)),
+    subtitle = element_text(size = rel(1.1), color = "gray35"),
+    caption.position = "plot",
+    caption = element_text(
+      size = rel(0.9),
+      color = "gray40",
+      hjust = 0,
+      margin = margin(t = 10)
+    ),
+    margin = margin(t = 8, r = 62, b = 8, l = 8)
+  )
+```
+
+## Os dados
+
+A base `ipca` traz a variação mensal do índice, e `ipca_grupos` traz a variação de cada um dos seus grupos. Juntamos o índice geral ao grupo Alimentação e bebidas, que chamamos de alimentos, e acumulamos as variações a partir de dezembro de 2019.
+
+```{r}
+#| label: dados-precos
+library(ggplot2)
+library(dadosgg)
+library(dplyr)
+
+geral <- ipca |>
+  mutate(serie = "IPCA") |>
+  select(data, serie, variacao)
+
+precos <- ipca_grupos |>
+  filter(grupo == "Alimentação e bebidas") |>
+  mutate(serie = "Alimentos") |>
+  select(data, serie, variacao) |>
+  bind_rows(geral) |>
+  filter(data >= as.Date("2019-12-01")) |>
+  mutate(
+    indice = cumprod(1 + variacao / 100),
+    alta = 100 * (indice / first(indice) - 1),
+    .by = serie
+  )
+
+ultimo <- precos |>
+  slice_max(data) |>
+  mutate(rotulo = paste0(serie, "\n+", round(alta), "%"))
+
+ultimo
+```
+
+A tabela `ultimo` guarda o último mês de cada série e o texto dos rótulos. Os alimentos fazem parte do IPCA, com cerca de um quinto do índice, então a linha cinza já inclui parte da alta da linha vermelha. A diferença entre os alimentos e o restante da cesta é um pouco maior do que a do gráfico.
+
+## O mesmo gráfico em três arquivos
+
+Começamos com um gráfico que já passou pelos capítulos anteriores. As camadas têm tamanhos fixos, como fizemos até aqui, e a escala do eixo horizontal abre espaço para os rótulos com `expansion()`. O tema segue o @sec-tipografia-temas, mas os tamanhos dos textos agora usam `rel()`, por um motivo que aparece adiante.
+
+```{r}
+#| label: tamanhos-base
+#| fig-alt: "Gráfico das duas linhas com o tema pronto. Os rótulos Alimentos +54% e IPCA +39% ficam dentro do painel, em um espaço vazio à direita das linhas."
+anos <- seq(as.Date("2020-01-01"), as.Date("2025-01-01"), by = "1 year")
+
+escala_folga <- scale_x_date(
+  breaks = anos,
+  date_labels = "%Y",
+  expand = expansion(mult = c(0.01, 0.17))
+)
+
+comum <- list(
+  scale_y_continuous(
+    breaks = c(0, 20, 40),
+    expand = expansion(mult = c(0, 0.05))
+  ),
+  scale_color_manual(
+    values = c(Alimentos = "#C8102E", IPCA = "gray40"),
+    guide = "none"
+  ),
+  labs(
+    title = "Alimentos subiram 54% em seis anos, e o IPCA, 39%",
+    subtitle = "Alta acumulada desde dezembro de 2019, em %",
+    x = NULL,
+    y = NULL,
+    caption = "Fonte: IBGE. Alimentos: grupo Alimentação e bebidas do IPCA."
+  )
+)
+
+ajustes <- theme_sub_panel(
+  grid.major.x = element_blank(),
+  grid.minor = element_blank()
+) +
+  theme_sub_axis(text = element_text(size = rel(0.9), color = "gray40")) +
+  theme_sub_axis_x(
+    line = element_line(color = "gray40"),
+    ticks = element_line(color = "gray40")
+  ) +
+  theme_sub_plot(
+    title.position = "plot",
+    title = element_text(family = "Lora", face = "bold", size = rel(1.45)),
+    subtitle = element_text(size = rel(1.1), color = "gray35"),
+    caption.position = "plot",
+    caption = element_text(
+      size = rel(0.9),
+      color = "gray40",
+      hjust = 0,
+      margin = margin(t = 10)
+    ),
+    margin = margin_auto(8)
+  )
+
+tema <- theme_minimal(
+  base_size = 11,
+  base_family = "Lato",
+  ink = "gray10",
+  accent = "#C8102E"
+) +
+  ajustes
+
+grafico_fixo <- ggplot(precos, aes(x = data, y = alta, color = serie)) +
+  geom_line(linewidth = 1) +
+  geom_point(data = ultimo, size = 2.4) +
+  geom_text(
+    data = ultimo,
+    aes(label = rotulo),
+    hjust = 0,
+    nudge_x = 50,
+    size = 10,
+    size.unit = "pt",
+    lineheight = 0.95,
+    fontface = "bold"
+  ) +
+  escala_folga +
+  coord_cartesian(ylim = c(0, NA)) +
+  comum
+
+grafico_fixo + tema
+```
+
+Agora salvamos esse mesmo gráfico em três larguras, sem mudar nenhuma linha do código que o desenha. As abas mostram os três arquivos com a mesma largura na página, como faria um editor de texto que ajusta a imagem à coluna.
+
+::: {.panel-tabset}
+
+### 10 cm
+
+```{r}
+#| label: tamanhos-arquivo-10
+#| echo: false
+#| dpi: 320
+#| fig-width: 3.94
+#| fig-alt: "O gráfico salvo com 10 cm de largura. As letras e as linhas parecem grandes, o título é cortado na margem direita, o rótulo Alimentos perde o topo e as últimas letras, e os dois rótulos se encostam."
+grafico_fixo + tema
+```
+
+```{r}
+#| label: tamanhos-salvar-10
+#| eval: false
+ggsave(
+  "precos.png",
+  grafico_fixo + tema,
+  width = 10,
+  height = 5.6,
+  units = "cm"
+)
+```
+
+### 16 cm
+
+```{r}
+#| label: tamanhos-arquivo-16
+#| echo: false
+#| fig-alt: "O gráfico salvo com 16 cm de largura. O título, os rótulos e os números dos eixos cabem no espaço e são fáceis de ler."
+grafico_fixo + tema
+```
+
+```{r}
+#| label: tamanhos-salvar-16
+#| eval: false
+ggsave(
+  "precos.png",
+  grafico_fixo + tema,
+  width = 16,
+  height = 9,
+  units = "cm"
+)
+```
+
+### 30 cm
+
+```{r}
+#| label: tamanhos-arquivo-30
+#| echo: false
+#| dpi: 130
+#| fig-width: 11.81
+#| fig-alt: "O gráfico salvo com 30 cm de largura. O título ocupa menos da metade da largura, os números dos eixos ficam difíceis de ler e as linhas parecem finas."
+grafico_fixo + tema
+```
+
+```{r}
+#| label: tamanhos-salvar-30
+#| eval: false
+ggsave(
+  "precos.png",
+  grafico_fixo + tema,
+  width = 30,
+  height = 16.9,
+  units = "cm"
+)
+```
+
 :::
 
-<!-- Origem: novo -->
+O título tem 16 pontos nos três arquivos. No de 10 cm, ele não cabe na largura e sai cortado, assim como o rótulo dos alimentos, que ainda encosta no do IPCA. No de 30 cm, sobra espaço, mas a página reduz a imagem quase à metade para encaixá-la na coluna, e as letras encolhem junto. O tamanho que o leitor vê depende, portanto, de duas larguras, a do arquivo e a do lugar em que ele aparece.
+
+$$
+\text{tamanho final} = \text{tamanho no código} \times \frac{\text{largura em que o gráfico aparece}}{\text{largura do arquivo}}
+$$
+
+A tabela abaixo aplica a conta a um texto de 10 pontos em um arquivo de 16 cm.
+
+| Onde o gráfico aparece | Largura | Tamanho final |
+|---|---:|---:|
+| Coluna de um relatório em A4 | 16 cm | 10 pt |
+| Meia coluna do mesmo relatório | 8 cm | 5 pt |
+| Tela de um celular | 7 cm | 4,4 pt |
+| Slide inteiro no PowerPoint | 33,9 cm | 21,2 pt |
+
+O caminho mais seguro é fazer as duas larguras coincidirem. Primeiro descobrimos o espaço que o gráfico vai ocupar e depois salvamos o arquivo com essa largura, de modo que 10 pontos no código sejam 10 pontos no papel. Uma página A4 tem 21 cm e, com margens de 3 e 2 cm, sobram 16 cm para o texto, a largura que usamos neste capítulo. Em um documento impresso, evitamos textos com menos de 8 pontos no tamanho final.
+
+## Pontos, milímetros e espessuras
+
+A conta anterior supõe que sabemos a unidade de cada tamanho. No `ggplot2`, essa unidade muda conforme o argumento, e o mesmo número 10 produz resultados muito diferentes em um título e em um rótulo.
+
+| Onde | Argumento | Unidade | Exemplo |
+|---|---|---|---|
+| Textos do tema | `element_text(size = )` | Ponto | 10 mede 10 pt |
+| `geom_text()` e `geom_label()` | `size` | Milímetro | 10 mede 28,5 pt |
+| `geom_text()` e `geom_label()` | `size` com `size.unit = "pt"` | Ponto | 10 mede 10 pt |
+| Linhas das camadas e do tema | `linewidth` | Cerca de 0,75 mm | 1 mede 0,75 mm |
+| `geom_point()` | `size` | Cerca de 0,75 mm, mais o contorno | 3 mede 2,8 mm |
+| Margens | `margin()` | Ponto | 10 mede 3,5 mm |
+
+O ponto é a unidade dos editores de texto e equivale a 1/72 de polegada, ou 0,35 mm. Os textos do tema já usam essa unidade, mas os das camadas usam milímetros, como os demais tamanhos das camadas. Por isso escrevemos `size.unit = "pt"` desde o @sec-colunas. As abas mostram o que acontece quando o argumento falta.
+
+::: {.panel-tabset}
+
+### Em pontos
+
+```{r}
+#| label: tamanhos-texto-pt
+#| fig-alt: "Gráfico das duas linhas com o valor +54% e +39% escrito à direita de cada uma, em letras do mesmo tamanho que os números dos eixos."
+ggplot(precos, aes(x = data, y = alta, color = serie)) +
+  geom_line(linewidth = 1) +
+  geom_text(
+    data = ultimo,
+    aes(label = paste0("+", round(alta), "%")),
+    hjust = 0,
+    nudge_x = 50,
+    size = 10,
+    size.unit = "pt"
+  ) +
+  escala_folga +
+  comum +
+  tema
+```
+
+### Em milímetros
+
+```{r}
+#| label: tamanhos-texto-mm
+#| fig-alt: "O mesmo gráfico com os valores +54% e +39% em letras quase três vezes maiores, que passam da borda direita do painel."
+ggplot(precos, aes(x = data, y = alta, color = serie)) +
+  geom_line(linewidth = 1) +
+  geom_text(
+    data = ultimo,
+    aes(label = paste0("+", round(alta), "%")),
+    hjust = 0,
+    nudge_x = 50,
+    size = 10
+  ) +
+  escala_folga +
+  comum +
+  tema
+```
+
+:::
+
+Algumas funções de outros pacotes não têm o argumento `size.unit`, como as do `ggrepel`. Nelas, dividimos o tamanho por `.pt`, uma constante do `ggplot2` que vale cerca de 2,85, o número de pontos em um milímetro. Assim, `size = 10 / .pt` equivale a 10 pontos.
+
+O `linewidth` também parte do milímetro, mas a espessura desenhada é menor do que o número sugere. O `ggplot2` converte o valor em pontos, cerca de 72 por polegada, e o R lê o resultado em uma unidade própria, com 96 por polegada. A linha sai com cerca de três quartos da medida pedida, ou 0,75 mm para cada unidade. Nos pontos, vale a mesma proporção para o círculo padrão, e o contorno acrescenta meio milímetro ao diâmetro. A @fig-tamanhos-regua mostra essas medidas.
+
+```{r}
+#| label: fig-tamanhos-regua
+#| echo: false
+#| fig-asp: 0.42
+#| fig-cap: "Textos, linhas e pontos com o valor pedido no código e a medida no arquivo. Nos textos, a medida é a do corpo da fonte, e as letras são um pouco menores."
+#| fig-alt: "Quadro com três fileiras de quatro exemplos. Na primeira, textos de 8, 10, 14 e 20 pontos. Na segunda, linhas com linewidth 0,25, 0,5, 1 e 2, que medem 0,19, 0,38, 0,75 e 1,5 mm. Na terceira, pontos com size 1,5, 3, 6 e 8, que medem 1,6, 2,8, 5,0 e 6,5 mm de diâmetro."
+regua <- tibble::tibble(
+  x = rep(1:4, 3),
+  tipo = rep(c("texto", "linha", "ponto"), each = 4),
+  valor = c(8, 10, 14, 20, 0.25, 0.5, 1, 2, 1.5, 3, 6, 8)
+) |>
+  mutate(
+    y = recode_values(tipo, "texto" ~ 3, "linha" ~ 2, "ponto" ~ 1),
+    medida = recode_values(
+      tipo,
+      "texto" ~ valor / .pt,
+      "linha" ~ valor * 0.753,
+      "ponto" ~ valor * 0.75 + 0.5
+    ),
+    pedido = format(
+      valor,
+      decimal.mark = ",",
+      drop0trailing = TRUE,
+      trim = TRUE
+    ),
+    desenhado = if_else(
+      tipo == "linha" & medida < 1,
+      scales::number(medida, accuracy = 0.01, decimal.mark = ","),
+      scales::number(medida, accuracy = 0.1, decimal.mark = ",")
+    ),
+    rotulo = paste0(pedido, " → ", desenhado, " mm")
+  )
+
+linhas_regua <- filter(regua, tipo == "linha")
+pontos_regua <- filter(regua, tipo == "ponto")
+textos_regua <- filter(regua, tipo == "texto")
+
+nomes <- tibble::tibble(
+  y = 3:1,
+  nome = c("Texto\nsize, em pt", "Linha\nlinewidth", "Ponto\nsize")
+)
+
+ggplot(regua, aes(x = x, y = y)) +
+  geom_text(
+    data = textos_regua,
+    aes(size = valor),
+    label = "IPCA",
+    size.unit = "pt",
+    vjust = 0.5
+  ) +
+  geom_segment(
+    data = linhas_regua,
+    aes(x = x - 0.3, xend = x + 0.3, linewidth = valor)
+  ) +
+  geom_point(data = pontos_regua, aes(size = valor)) +
+  geom_text(
+    aes(y = y - 0.38, label = rotulo),
+    size = 9,
+    size.unit = "pt",
+    color = "gray40"
+  ) +
+  geom_text(
+    data = nomes,
+    aes(x = -0.25, label = nome),
+    hjust = 0,
+    size = 10,
+    size.unit = "pt",
+    lineheight = 1.05
+  ) +
+  scale_size_identity() +
+  scale_linewidth_identity() +
+  scale_x_continuous(limits = c(-0.25, 4.5), expand = expansion(0)) +
+  scale_y_continuous(limits = c(0.5, 3.35), expand = expansion(0)) +
+  theme_void(base_family = "Lato", ink = "gray10") +
+  theme_sub_plot(margin = margin_auto(8))
+```
+
+Na prática, basta lembrar que os textos têm uma unidade conhecida e que as linhas e os pontos se ajustam a olho, no tamanho final. Em um arquivo de 16 cm, usamos `linewidth` perto de 1 para a série principal e de 0,5 para as secundárias.
+
+## Tudo proporcional a `base_size`
+
+Quando o mesmo gráfico precisa de letras maiores, mudar cada tamanho à mão é demorado e fácil de errar. O argumento `base_size` dos temas completos resolve isso, porque define o tamanho de referência, em pontos, de que os outros derivam. Com o padrão de 11 e os ajustes acima, os números dos eixos têm `rel(0.9)`, ou 9,9 pontos, e o título tem `rel(1.45)`, ou 16 pontos. É por esse motivo que trocamos os tamanhos fixos por `rel()`. Um `size = 10` no tema ficaria em 10 pontos com qualquer `base_size`.
+
+As camadas também podem seguir o tema. Quando não escolhemos um tamanho, linhas, pontos e textos já acompanham o `base_size`. Mas um valor escrito na camada, como `linewidth = 1`, é fixo. Para pedir "o dobro da linha padrão" em vez de "1", usamos `from_theme()`, que o @sec-tipografia-temas aplicou às cores. Dentro dela, `linewidth`, `pointsize` e `fontsize` trazem os tamanhos do tema. O `fontsize` já chega na unidade que a camada espera, então o `size.unit` sai do código.
+
+```{r}
+#| label: tamanhos-relativo
+grafico_relativo <- ggplot(precos, aes(x = data, y = alta, color = serie)) +
+  geom_line(aes(linewidth = from_theme(linewidth * 2))) +
+  geom_point(data = ultimo, aes(size = from_theme(pointsize * 1.6))) +
+  geom_text(
+    data = ultimo,
+    aes(label = rotulo, size = from_theme(fontsize * 0.9)),
+    hjust = 0,
+    nudge_x = 50,
+    lineheight = 0.95,
+    fontface = "bold"
+  ) +
+  escala_folga +
+  coord_cartesian(ylim = c(0, NA)) +
+  comum
+```
+
+Com `base_size = 11`, esse gráfico é praticamente igual ao anterior. A diferença aparece quando ele vai para um slide, em um espaço de 30 × 15 cm. As letras de 10 pontos, boas no papel, ficam pequenas para quem está no fundo da sala, então subimos o `base_size` para 20, quase o dobro, como a largura.
+
+```{r}
+#| label: tamanhos-tema-slide
+tema_slide <- theme_minimal(
+  base_size = 20,
+  base_family = "Lato",
+  ink = "gray10",
+  accent = "#C8102E"
+) +
+  ajustes
+```
+
+::: {.panel-tabset}
+
+### `base_size = 11`
+
+```{r}
+#| label: tamanhos-slide-11
+#| dpi: 130
+#| fig-width: 11.81
+#| fig-asp: 0.5
+#| fig-alt: "Gráfico de 30 por 15 cm com o tema de 11 pontos. Todos os textos são pequenos em relação ao espaço, e o título ocupa menos da metade da largura."
+grafico_fixo + tema
+```
+
+### Só o tema
+
+```{r}
+#| label: tamanhos-slide-tema
+#| dpi: 130
+#| fig-width: 11.81
+#| fig-asp: 0.5
+#| fig-alt: "O mesmo gráfico com o tema de 20 pontos. O título, o subtítulo e os números dos eixos cresceram, mas as linhas continuam finas e os rótulos Alimentos +54% e IPCA +39% continuam pequenos."
+grafico_fixo + tema_slide
+```
+
+### Tema e camadas
+
+```{r}
+#| label: tamanhos-slide-camadas
+#| dpi: 130
+#| fig-width: 11.81
+#| fig-asp: 0.5
+#| fig-alt: "O mesmo gráfico com o tema de 20 pontos e as camadas proporcionais. As linhas estão mais grossas, os pontos maiores, e os rótulos das séries têm o mesmo tamanho dos números dos eixos."
+grafico_relativo + tema_slide
+```
+
+:::
+
+Na segunda aba, o tema cresceu e as camadas ficaram para trás, com rótulos menores do que os números do eixo. Na terceira, um único número ajustou tudo. Com tamanhos relativos, o código do gráfico não muda de um destino para outro.
+
+## Margens e espaço para os rótulos
+
+O arquivo de 10 cm cortou o rótulo dos alimentos porque o espaço à direita não tem uma medida própria. Com a expansão de 0,17 à direita, ele é uma fração do painel e encolhe quando o arquivo encolhe, enquanto o texto mantém o tamanho. A distância entre a linha e o rótulo tem o mesmo defeito. O `nudge_x = 50` equivale a 50 dias, que ocupam menos milímetros em um gráfico estreito.
+
+A solução é medir o espaço na mesma unidade do texto. Devolvemos a expansão ao mínimo e reservamos o espaço na margem do gráfico, com `margin()`, cujos argumentos seguem a ordem topo, direita, base e esquerda, em pontos. A função `margin_part()` muda só os lados que informamos, e `margin_auto()`, que usamos em `ajustes`, aplica o mesmo valor aos quatro.
+
+```{r}
+#| label: tamanhos-margem
+tema_margem <- tema +
+  theme_sub_plot(margin = margin_part(r = 62))
+```
+
+O rótulo passa então para fora do painel, onde o `ggplot2` normalmente corta o que as camadas desenham. O argumento `clip = "off"` de `coord_cartesian()` desativa esse corte. Trocamos também `geom_text()` por `geom_label()`, sem fundo e sem contorno, porque a caixa tem um espaço interno, `label.padding`, que aceita pontos. O texto começa a 8 pontos do último valor em qualquer largura.
+
+```{r}
+#| label: tamanhos-grafico
+grafico <- ggplot(precos, aes(x = data, y = alta, color = serie)) +
+  geom_line(aes(linewidth = from_theme(linewidth * 2))) +
+  geom_point(data = ultimo, aes(size = from_theme(pointsize * 1.6))) +
+  geom_label(
+    data = ultimo,
+    aes(label = rotulo, size = from_theme(fontsize * 0.9)),
+    hjust = 0,
+    label.padding = unit(8, "pt"),
+    fill = NA,
+    border.color = NA,
+    lineheight = 0.95,
+    fontface = "bold"
+  ) +
+  scale_x_date(
+    breaks = anos,
+    date_labels = "%Y",
+    expand = expansion(mult = 0.01)
+  ) +
+  coord_cartesian(ylim = c(0, NA), clip = "off") +
+  comum
+```
+
+As abas comparam as duas formas no arquivo de 10 cm, sem os títulos, que voltam na versão para o celular.
+
+::: {.panel-tabset}
+
+### Expansão da escala
+
+```{r}
+#| label: tamanhos-espaco-expansao
+#| dpi: 320
+#| fig-width: 3.94
+#| fig-alt: "Gráfico de 10 cm de largura em que o rótulo Alimentos +54% é cortado na borda direita do painel."
+grafico_relativo +
+  tema +
+  labs(title = NULL, subtitle = NULL, caption = NULL)
+```
+
+### Margem em pontos
+
+```{r}
+#| label: tamanhos-espaco-margem
+#| dpi: 320
+#| fig-width: 3.94
+#| fig-alt: "O mesmo gráfico de 10 cm com os rótulos Alimentos +54% e IPCA +39% inteiros, na margem direita, fora do painel."
+grafico +
+  tema_margem +
+  labs(title = NULL, subtitle = NULL, caption = NULL)
+```
+
+:::
+
+A margem de 62 pontos soma a largura de "Alimentos" em negrito, que ocupa 46 pontos, os 8 de distância e outros 8 de folga até a borda. Se o texto crescer, ela precisa crescer também, porque `margin()` recebe uma medida fixa e não acompanha o `base_size`. No slide com `base_size = 20`, a mesma soma chega a 100 pontos. O mesmo vale para a distância entre a fonte dos dados e o eixo, que ficou apertada nas abas do slide. Também podemos encontrar o valor por tentativa, sempre com o arquivo no tamanho final.
+
+## Salvar o arquivo
+
+A função `ggsave()` recebe as medidas que discutimos até aqui. Quando não informamos `width` e `height`, ela usa o tamanho atual da janela de gráficos, e o mesmo código produz arquivos diferentes conforme a janela. Por isso, vale informar sempre as duas dimensões e a unidade, já que o padrão é a polegada. O painel do RStudio também redesenha o gráfico no tamanho do próprio painel. Para julgar as letras e as margens, abrimos o arquivo salvo.
+
+```{r}
+#| label: tamanhos-ggsave
+#| eval: false
+ggsave(
+  "precos.png",
+  grafico + tema_margem,
+  width = 16,
+  height = 9,
+  units = "cm",
+  dpi = 300
+)
+```
+
+O argumento `dpi` define quantos pixels cabem em cada polegada. Com 16 cm, ou 6,3 polegadas, e 300 dpi, o arquivo tem cerca de 1.890 pixels de largura. Quando a largura está em centímetros ou polegadas, o `dpi` muda a nitidez e o peso do arquivo, e a proporção entre os elementos continua a mesma.
+
+::: {.panel-tabset}
+
+### 72 dpi
+
+```{r}
+#| label: tamanhos-dpi-72
+#| echo: false
+#| dpi: 72
+#| fig-retina: 1
+#| fig-alt: "O gráfico pronto salvo com 72 pixels por polegada. As letras e as linhas aparecem borradas."
+grafico + tema_margem
+```
+
+```{r}
+#| label: tamanhos-salvar-72
+#| eval: false
+ggsave(
+  "precos.png",
+  grafico + tema_margem,
+  width = 16,
+  height = 9,
+  units = "cm",
+  dpi = 72
+)
+```
+
+### 300 dpi
+
+```{r}
+#| label: tamanhos-dpi-300
+#| echo: false
+#| dpi: 300
+#| fig-retina: 1
+#| fig-alt: "O gráfico pronto salvo com 300 pixels por polegada, com a mesma composição e letras e linhas nítidas."
+grafico + tema_margem
+```
+
+```{r}
+#| label: tamanhos-salvar-300
+#| eval: false
+ggsave(
+  "precos.png",
+  grafico + tema_margem,
+  width = 16,
+  height = 9,
+  units = "cm",
+  dpi = 300
+)
+```
+
+:::
+
+Com `units = "px"`, fixamos o número de pixels, e o `dpi` passa a definir a largura física. Uma imagem de 1.600 pixels tem 40,6 cm a 100 dpi e 13,5 cm a 300 dpi, e as letras parecem três vezes maiores no segundo arquivo. Quando um site ou uma rede social pede uma medida em pixels, preferimos escolher a largura em centímetros e calcular o `dpi` que chega a esse número de pixels. A próxima seção traz um exemplo.
+
+O PNG serve para telas, slides e a maioria dos relatórios. Para impressão profissional, um PDF guarda as formas em vez dos pixels e continua nítido em qualquer ampliação. O dispositivo padrão de PDF do R não encontra fontes como a Lato. Com `device = cairo_pdf`, o R usa as fontes instaladas no sistema. Uma fonte carregada só com `require_font()` ou `add_fonts()` não entra nessa lista, e o PDF troca a letra sem avisar. Por isso, instalamos a fonte no sistema antes de salvar em PDF.
+
+No Quarto, os gráficos não passam por `ggsave()`, mas a lógica é a mesma. As opções `fig-width` e `fig-height`, em polegadas, definem o tamanho do arquivo, e `out-width` define a largura em que ele aparece. Se um gráfico de 8 polegadas aparece com 4, as letras também caem à metade. Em um relatório com coluna de 16 cm, estas linhas no cabeçalho fazem as duas larguras coincidirem.
+
+```yaml
+format:
+  docx:
+    fig-width: 6.3
+    fig-height: 3.5
+    fig-dpi: 300
+```
+
+## Uma versão para o celular
+
+O arquivo de 16 cm não serve para um celular, porque a tela tem cerca de 7 cm de largura e reduz os textos de 10 pontos a pouco mais de 4. Aumentar o `base_size` não basta, já que o título e os anos deixam de caber. Um espaço menor comporta menos conteúdo, e o ajuste começa pelo que o gráfico diz.
+
+O título e a fonte dos dados passam a ter duas linhas, o subtítulo encurta e o eixo mostra um ano a cada dois. O formato vira vertical, com 8 × 10 cm, que ocupa mais da tela. O `base_size` cai para 10 e, com o rótulo menor, a margem direita cai para 58 pontos. Ao somar outra escala de datas, o `ggplot2` avisa no console que substituiu a primeira, como queremos.
+
+```{r}
+#| label: tamanhos-celular-codigo
+grafico_celular <- grafico +
+  scale_x_date(
+    breaks = as.Date(c("2020-01-01", "2022-01-01", "2024-01-01")),
+    date_labels = "%Y",
+    expand = expansion(mult = 0.01)
+  ) +
+  labs(
+    title = "Alimentos subiram 54%\nem seis anos, e o IPCA, 39%",
+    subtitle = "Alta acumulada desde dez. de 2019, em %",
+    caption = "Fonte: IBGE. Alimentos: grupo\nAlimentação e bebidas do IPCA."
+  )
+
+tema_celular <- theme_minimal(
+  base_size = 10,
+  base_family = "Lato",
+  ink = "gray10",
+  accent = "#C8102E"
+) +
+  ajustes +
+  theme_sub_plot(margin = margin_part(r = 58))
+```
+
+As redes sociais costumam pedir imagens de 1.080 pixels de largura. Como 8 cm são 3,15 polegadas, chegamos a esse número com 1.080 / 3,15, ou 343 dpi. As abas mostram os dois arquivos com a largura aproximada de uma tela de celular.
+
+::: {.panel-tabset}
+
+### Arquivo do relatório
+
+```{r}
+#| label: tamanhos-celular-antes
+#| echo: false
+#| out-width: "300px"
+#| fig-alt: "O gráfico horizontal de 16 cm reduzido à largura de um celular. O título ainda se lê com esforço, e os números dos eixos e a fonte ficam minúsculos."
+grafico + tema_margem
+```
+
+```{r}
+#| label: tamanhos-celular-salvar-antes
+#| eval: false
+ggsave(
+  "precos.png",
+  grafico + tema_margem,
+  width = 16,
+  height = 9,
+  units = "cm",
+  dpi = 300
+)
+```
+
+### Versão para o celular
+
+```{r}
+#| label: tamanhos-celular-depois
+#| echo: false
+#| dpi: 343
+#| fig-width: 3.15
+#| fig-asp: 1.25
+#| out-width: "300px"
+#| fig-alt: "Gráfico vertical das duas linhas, com título em duas linhas, três anos no eixo horizontal e os rótulos Alimentos +54% e IPCA +39% à direita. Todos os textos são legíveis na largura de um celular."
+grafico_celular + tema_celular
+```
+
+```{r}
+#| label: tamanhos-celular-salvar-depois
+#| eval: false
+ggsave(
+  "precos-celular.png",
+  grafico_celular + tema_celular,
+  width = 8,
+  height = 10,
+  units = "cm",
+  dpi = 343
+)
+```
+
+:::
+
+O formato vertical também deixa as linhas mais inclinadas, e a alta parece mais rápida do que na versão do relatório. Os dados e os rótulos são os mesmos, mas convém lembrar esse efeito quando os dois formatos aparecem lado a lado.
+
+## Juntando tudo
+
+O código abaixo produz a @fig-tamanhos-final a partir das tabelas `precos` e `ultimo`, com as fontes Lato e Lora disponíveis. O resultado é o mesmo de `grafico + tema_margem`.
+
+```{r}
+#| label: tamanhos-final-codigo
+#| ref.label: "fig-tamanhos-final"
+#| fig-alt: "O gráfico pronto da alta dos alimentos e do IPCA, igual ao da abertura do capítulo, com os rótulos na margem direita."
+```
+
+Para salvá-lo, usamos as dimensões do relatório. Sem o nome de um objeto, `ggsave()` salva o último gráfico exibido. Se o gráfico for para outro lugar, começamos pela largura e ajustamos o `base_size` e a margem.
+
+```{r}
+#| label: tamanhos-final-ggsave
+#| eval: false
+ggsave("precos.png", width = 16, height = 9, units = "cm", dpi = 300)
+```
+
+## Exercícios
+
+1. Um gráfico foi salvo com 25 cm de largura e aparece em uma coluna de 16 cm. Com que tamanho o leitor vê um texto de 9 pontos? Que tamanho o código precisaria ter para que ele visse 9 pontos?
+2. Salve a @fig-tamanhos-final com 16 × 9 cm e com 16 × 6 cm. Como a altura muda a impressão que temos da alta dos preços?
+3. Prepare, a partir de `grafico`, uma versão de 24 × 12 cm com `base_size = 16`. Que margem direita o rótulo dos alimentos exige? A distância entre a fonte dos dados e o eixo também precisa mudar?
+4. Salve o gráfico duas vezes com `width = 1600`, `height = 900` e `units = "px"`, uma com `dpi = 100` e outra com `dpi = 300`. Use a largura em centímetros de cada arquivo para explicar a diferença.
+5. Faça uma versão de 8 cm para meia coluna do relatório. O que você tira do gráfico antes de reduzir o `base_size`?
+6. Escolha um gráfico seu que já esteja em um relatório ou em uma apresentação. Meça a largura em que ele aparece, compare com a do arquivo e calcule o tamanho final do menor texto.
