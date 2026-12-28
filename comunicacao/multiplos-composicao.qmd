@@ -26,7 +26,7 @@ knitr::opts_chunk$set(fig.width = 16 / 2.54, fig.asp = 13 / 16)
 #| include: false
 ```
 
-Um gráfico com muitas séries costuma esconder justamente a comparação que motivou o gráfico. Podemos resolver o problema repetindo o mesmo gráfico pequeno, um para cada série, ou colocando lado a lado gráficos diferentes que contam a mesma história. O `ggplot2` faz a repetição com `facet_wrap()` e `facet_grid()`, e o pacote `patchwork` faz a composição. O exemplo continua a pergunta do capítulo anterior, em que os alimentos subiram mais do que a inflação. Quais dos nove grupos do IPCA também subiram mais do que o índice? A @fig-multiplos-final mostra que só outros dois, vestuário e saúde, passaram dos 39% do IPCA entre dezembro de 2019 e dezembro de 2025.
+Um gráfico com muitas séries costuma esconder justamente a comparação que motivou o gráfico. Podemos resolver o problema repetindo o mesmo gráfico pequeno, um para cada série, nos chamados pequenos múltiplos, ou colocando lado a lado gráficos diferentes que contam a mesma história. O `ggplot2` faz a repetição com `facet_wrap()` e `facet_grid()`, e o pacote `patchwork` faz a composição. O exemplo retoma o capítulo anterior, que mostrou os alimentos subindo mais do que a inflação. Quais dos nove grupos do IPCA também subiram mais do que o índice? A @fig-multiplos-final mostra que só outros dois, vestuário e saúde, passaram dos 39% do IPCA entre dezembro de 2019 e dezembro de 2025.
 
 ```{r}
 #| label: fig-multiplos-final
@@ -98,8 +98,7 @@ ggplot(grupos, aes(x = data, y = alta)) +
       size = rel(1.1),
       hjust = 0,
       margin = margin(b = 4)
-    ),
-    clip = "off"
+    )
   ) +
   theme_sub_plot(
     title.position = "plot",
@@ -198,7 +197,7 @@ O argumento `ncol` define o número de colunas, e `nrow`, o de fileiras. A escol
 
 ## Uma referência em todos os painéis
 
-Os painéis separaram as linhas, mas também afastaram o que queríamos comparar. Para saber se transportes subiu mais do que habitação, o leitor precisa guardar uma linha na memória enquanto procura a outra. Uma referência repetida em todos os painéis devolve a comparação a cada um deles. Aplicamos também o tema do @sec-tamanhos, com as fontes Lato e Lora, que o @sec-tipografia-temas mostra como instalar.
+Os painéis separaram as linhas, mas também afastaram o que queríamos comparar. Para saber se transportes subiu mais do que habitação, o leitor precisa guardar uma linha na memória enquanto procura a outra. Uma referência repetida em todos os painéis devolve a comparação a cada um deles. Aplicamos também o tema do @sec-tamanhos, sem a linha do eixo horizontal e com mais espaço abaixo do subtítulo. O @sec-tipografia-temas mostra como instalar as fontes Lato e Lora.
 
 ```{r}
 #| label: multiplos-tema
@@ -271,13 +270,13 @@ comparacao
 
 :::
 
-A primeira aba usa `layout = "fixed"`, que repete os dados da camada em todos os painéis. Sem esse argumento, cada painel receberia só a linha do próprio grupo, e o fundo cinza sumiria. O `group = grupo` continua necessário para que o `ggplot2` desenhe uma linha por grupo, como o @sec-linhas mostrou. A segunda aba dispensa os dois argumentos, porque a tabela `geral` não tem a coluna `grupo`. Uma camada sem a variável dos painéis também aparece em todos eles.
+A primeira aba usa `layout = "fixed"`, que repete os dados da camada em todos os painéis. Sem esse argumento, cada painel receberia só a linha do próprio grupo, e as linhas cinza sumiriam. O `group = grupo` continua necessário para que o `ggplot2` desenhe uma linha por grupo, como o @sec-linhas mostrou. A segunda aba dispensa os dois argumentos, porque a tabela `geral` não tem a coluna `grupo`. Uma camada sem a variável dos painéis também aparece em todos eles.
 
 As duas referências respondem a perguntas diferentes. As linhas dos outros grupos situam cada um dentro do conjunto e mostram a dispersão das altas. A linha do IPCA compara cada grupo com um único valor, e o leitor vê de imediato quem terminou acima. Como a nossa pergunta é sobre o índice, ficamos com a segunda.
 
 ## Escalas iguais ou livres
 
-Todos os painéis usam até aqui os mesmos eixos, e por isso uma linha mais alta significa um aumento maior em qualquer um deles. O argumento `scales` permite soltar o eixo horizontal, com `"free_x"`, o vertical, com `"free_y"`, ou os dois, com `"free"`. Nas abas, só a escala vertical muda.
+Todos os painéis usam até aqui os mesmos eixos, e por isso uma linha mais alta significa um aumento maior em qualquer um deles. O argumento `scales` permite soltar o eixo horizontal, com `"free_x"`, o vertical, com `"free_y"`, ou os dois, com `"free"`. Nas abas, só a escala vertical muda. Tiramos a linha do IPCA por um momento, para que cada painel dependa apenas do seu grupo.
 
 ::: {.panel-tabset}
 
@@ -285,30 +284,36 @@ Todos os painéis usam até aqui os mesmos eixos, e por isso uma linha mais alta
 
 ```{r}
 #| label: multiplos-escala-comum
-#| fig-alt: "Nove painéis com o mesmo eixo vertical, de cerca de zero a 55%. A linha de comunicação fica perto da base do painel, bem abaixo da linha cinza do IPCA."
-comparacao
+#| fig-alt: "Nove painéis com uma linha vermelha cada um e o mesmo eixo vertical, de cerca de -5% a 55%. A linha dos alimentos chega ao alto do painel, e a de comunicação fica perto da base."
+so_grupos <- ggplot(grupos, aes(x = data, y = alta)) +
+  geom_line(color = "#C8102E", linewidth = 0.9) +
+  labs(x = NULL, y = NULL) +
+  tema
+
+so_grupos +
+  facet_wrap(vars(grupo))
 ```
 
 ### Escala livre
 
 ```{r}
 #| label: multiplos-escala-livre
-#| fig-alt: "Os mesmos nove painéis, cada um com o seu eixo vertical. A linha de alimentos quase alcança o topo do painel, com o eixo até perto de 55%, e a do IPCA alcança o topo nos painéis dos grupos que subiram menos, como comunicação, com o eixo até 40%. As linhas do IPCA têm inclinações diferentes entre os painéis."
-comparacao +
+#| fig-alt: "Os mesmos nove painéis, cada um com o seu eixo vertical. Todas as linhas ocupam a altura inteira do painel. A de comunicação, com o eixo até cerca de 10%, parece subir tanto quanto a dos alimentos, com o eixo até mais de 50%."
+so_grupos +
   facet_wrap(vars(grupo), scales = "free_y")
 ```
 
 :::
 
-Com a escala livre, a mesma linha do IPCA ganha uma inclinação em cada painel, e o leitor só descobre o motivo se ler os números dos eixos. A comparação entre painéis, que justificava os pequenos múltiplos, se perde. O efeito seria ainda maior sem a referência, porque a linha de comunicação, com alta de 11%, ocuparia toda a altura do painel, como a dos alimentos, com 54%.
+Com a escala livre, a linha de comunicação, com alta de 11%, ocupa toda a altura do painel, como a dos alimentos, com 54%. O leitor só percebe a diferença se ler os números dos eixos, e a comparação entre painéis, que justificava os pequenos múltiplos, se perde. A linha do IPCA em todos os painéis reduz o problema, porque estica a escala dos grupos que subiram menos, mas ainda deixa eixos diferentes. Por isso voltamos à escala comum.
 
-A escala livre serve quando os painéis têm unidades diferentes, ou níveis tão distantes que a escala comum achata algumas séries e o que interessa é o formato de cada uma. Nesses casos, avisamos no subtítulo que os eixos mudam. Outra saída é transformar os dados para uma medida comum, como fizemos aqui ao trocar os índices de preços pela alta acumulada.
+A escala livre serve quando os painéis têm unidades diferentes, ou níveis tão distantes que a escala comum achata algumas séries e o que interessa é o formato de cada uma. Nesses casos, avisamos no subtítulo que os eixos mudam. Outra saída é transformar os dados para uma medida comum, como fizemos aqui ao acumular a variação de todos os grupos a partir do mesmo mês.
 
 ## Títulos e eixos dos painéis
 
 Os painéis já respondem à pergunta, mas os detalhes ainda atrapalham. O nome do grupo fica centralizado, longe do início da linha, e tem o mesmo peso dos números. Os anos só aparecem na última fileira, distantes dos primeiros painéis, e o 2026 de um painel se sobrepõe ao 2020 do vizinho.
 
-O título de cada painel é o elemento `strip` do tema. Com `theme_sub_strip()`, alinhamos o texto à esquerda e usamos negrito, para que ele funcione como um pequeno título. O `clip = "off"` evita que um nome um pouco mais largo do que o painel seja cortado. A distância entre os painéis fica em `spacing`, no `theme_sub_panel()`, e precisa ser maior do que a distância entre o título e o seu próprio painel. Assim, o leitor sabe a qual gráfico cada nome pertence.
+O título de cada painel é o elemento `strip` do tema. Com `theme_sub_strip()`, alinhamos o texto à esquerda e usamos negrito, para que ele funcione como um pequeno título. A distância entre os painéis fica em `spacing`, no `theme_sub_panel()`, e precisa ser maior do que a distância entre o título e o seu próprio painel. Assim, o leitor sabe a qual gráfico cada nome pertence.
 
 ```{r}
 #| label: multiplos-ajustes
@@ -319,8 +324,7 @@ tema_paineis <- tema +
       size = rel(1.1),
       hjust = 0,
       margin = margin(b = 4)
-    ),
-    clip = "off"
+    )
   ) +
   theme_sub_panel(
     spacing.x = unit(14, "pt"),
@@ -353,7 +357,7 @@ O argumento `axes = "all_x"` repete os anos embaixo de cada painel. Mantivemos o
 
 ## Textos e tema
 
-Faltam o destaque para os três grupos, os valores finais e a identificação da linha cinza. O mapeamento `color = acima` aplica o vermelho só aos grupos que passaram do IPCA. O valor final aparece no canto de cada painel, com a posição dada por `I()`, que o @sec-texto usa para medir em frações do painel. A tabela `ultimo` tem uma linha para cada grupo, e por isso cada painel recebe apenas o seu número.
+Faltam o destaque para os três grupos, os valores finais e a identificação da linha cinza. O mapeamento `color = acima` aplica o vermelho só aos grupos que passaram do IPCA. O valor final aparece no canto de cada painel, com a posição dada por `I()`, que o @sec-texto usa para medir em frações do painel. A tabela `ultimo` tem uma linha para cada grupo, e por isso cada painel recebe apenas o seu número. A folga de 12% no alto do eixo, que definimos em `eixos`, reserva o espaço desse texto.
 
 ```{r}
 #| label: multiplos-grafico
@@ -473,7 +477,7 @@ No primeiro gráfico, só a curva do Leste II se distingue. No segundo, cada reg
 
 ## Duas variáveis
 
-Quando os painéis combinam duas variáveis, `facet_grid()` põe uma nas fileiras, com `rows`, e a outra nas colunas, com `cols`. O exemplo usa a base `energia`, do @sec-linhas, para perguntar se o consumo de cada classe ficou mais sazonal. Medimos a diferença, em percentual, entre cada mês e a média do seu ano, e separamos os anos em dois períodos.
+Quando os painéis combinam duas variáveis, `facet_grid()` põe uma nas fileiras, com `rows`, e a outra nas colunas, com `cols`. O exemplo usa a base `energia`, do @sec-linhas, para perguntar se o consumo de cada classe ficou mais sazonal. Medimos a diferença, em percentual, entre cada mês e a média do seu ano, e separamos os anos em dois períodos. No gráfico, cada ano vira uma linha cinza, e `stat_summary()` calcula a média de cada mês entre os anos do período, em vermelho.
 
 ```{r}
 #| label: dados-sazonal
@@ -492,7 +496,7 @@ sazonal <- energia |>
 
 ```{r}
 #| label: multiplos-grid
-#| fig-alt: "Seis painéis em três fileiras, residencial, comercial e industrial, e duas colunas, 2005 a 2014 e 2015 a 2025. Cada painel tem uma linha cinza por ano e a média do período em vermelho. Nas residências e no comércio, o consumo cai no meio do ano. Nas residências, a queda da média é mais funda no segundo período. Na indústria, a média varia pouco ao longo do ano, e um ano do segundo período cai mais de 10% em abril."
+#| fig-alt: "Seis painéis em três fileiras, residencial, comercial e industrial, e duas colunas, 2005 a 2014 e 2015 a 2025. Cada painel tem uma linha cinza por ano e a média do período em vermelho. Nas residências e no comércio, o consumo cai no meio do ano. Nas residências, a queda da média é mais funda no segundo período. Na indústria, a média fica abaixo de zero em janeiro e fevereiro e pouco acima entre agosto e novembro, e um ano do segundo período cai mais de 10% em abril."
 ggplot(sazonal, aes(x = mes, y = diferenca)) +
   geom_hline(yintercept = 0, color = "gray60", linewidth = 0.3) +
   geom_line(aes(group = ano), color = "gray80", linewidth = 0.4) +
@@ -506,7 +510,7 @@ ggplot(sazonal, aes(x = mes, y = diferenca)) +
   scale_y_continuous(breaks = c(-10, 0, 10)) +
   labs(
     title = "Consumo das residências ficou mais sazonal",
-    subtitle = "Diferença em relação à média do ano, em %. Cada linha cinza é um ano",
+    subtitle = "Diferença para a média do ano, em %. Em cinza, cada ano. Em vermelho, a média",
     x = NULL,
     y = NULL,
     caption = "Fonte: Banco Central do Brasil."
@@ -566,7 +570,7 @@ grafico_peso <- ggplot(ultimo, aes(x = peso, y = grupo)) +
   labs(subtitle = "Peso em dez. de 2025, em %")
 ```
 
-O operador `+` põe os gráficos em sequência, `|` os põe lado a lado e `/` os empilha. O resultado é um novo gráfico, que `ggsave()` salva como qualquer outro.
+O operador `|` põe os gráficos lado a lado, e `/` os empilha. O `+` os distribui em uma grade, que com dois ou três gráficos tem uma só fileira. O resultado é um novo gráfico, que `ggsave()` salva como qualquer outro.
 
 ::: {.panel-tabset}
 
@@ -596,7 +600,7 @@ grafico_alta | grafico_peso
 
 :::
 
-Os dois gráficos têm o mesmo eixo vertical, com os grupos na mesma ordem, e `plot_layout(axes = "collect")` mantém só o da esquerda. O leitor percorre a linha de cada grupo de um gráfico para o outro. Essa leitura depende da ordem igual nos dois, e por isso o segundo gráfico segue a alta, e não o peso. O `plot_annotation()` acrescenta o título e a fonte do conjunto, e cada gráfico guarda no subtítulo a sua medida e a sua unidade.
+Os dois gráficos têm o mesmo eixo vertical, com os grupos na mesma ordem, e `plot_layout(axes = "collect")` mantém só o da esquerda. Os parênteses são necessários, porque sem eles o `+` se aplicaria só a `grafico_peso`, e o eixo continuaria repetido. O leitor percorre a linha de cada grupo de um gráfico para o outro. Essa leitura depende da ordem igual nos dois, e por isso o segundo gráfico segue a alta, e não o peso. O `plot_annotation()` acrescenta o título e a fonte do conjunto, e cada gráfico guarda no subtítulo a sua medida e a sua unidade.
 
 O `plot_layout()` também controla o espaço. Com `widths = c(2, 1)`, o primeiro gráfico fica com o dobro da largura do segundo, e `heights` faz o mesmo com gráficos empilhados. Se cada gráfico precisar ser citado no texto, `plot_annotation(tag_levels = "a")` marca cada um com uma letra.
 
@@ -709,7 +713,7 @@ ggsave(
 
 ## Exercícios
 
-1. Refaça a @fig-multiplos-final com início em dezembro de 2020. Quais grupos terminam acima do IPCA? O título ainda vale?
+1. Refaça a @fig-multiplos-final com início em dezembro de 2020. Quais grupos terminam acima do IPCA? O título e o rótulo da linha cinza ainda valem?
 2. Troque `ncol = 3` por `ncol = 1` e por `ncol = 9`. Que comparação cada formato facilita, e que dimensões o arquivo precisaria ter?
 3. No gráfico das regiões de São Paulo, troque `geom_density()` por `geom_histogram()` com faixas de R$ 500. O que acontece com a referência em cinza? Use `after_stat(density)` para corrigir o problema.
 4. Desenhe o consumo mensal de cada classe da base `energia` com `facet_wrap()`, primeiro com a escala comum e depois com `scales = "free_y"`. Qual das duas versões você usaria para mostrar a sazonalidade? E para comparar os níveis?
